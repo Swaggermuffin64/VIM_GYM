@@ -68,7 +68,7 @@ export const FEATURED_KEY_FAMILIES: Record<
     family: 'ENCLOSING_BRACKET',
     taskType: 'navigate',
     solverMotionKeys: ['[{', ']}', '[(', '])'],
-    allowsCount: true,
+    allowsCount: false, // editor's N[{ is one findSymbol call, not N chained [{
     requiresStrictSavings: true,
     hintKeys: ['[{', ']}', '[(', '])'],
     hintText:

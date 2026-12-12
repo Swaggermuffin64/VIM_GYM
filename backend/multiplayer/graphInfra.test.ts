@@ -75,7 +75,7 @@ describe('findMaxFactor with cyclic motions', () => {
 
   it('stops * from wrapping around the document forever', () => {
     const snippet = CODE_SNIPPIT_OBJECTS[3]!;
-    const factor = findMaxFactor(0, '*', snippet, 0);
-    expect(factor).toBeGreaterThanOrEqual(0);
+    // `arr` occurs 7 times starting at offset 21: 6 jumps, then the 7th wraps back to 21.
+    expect(findMaxFactor(21, '*', snippet, 21)).toBe(6);
   });
 });

@@ -83,8 +83,15 @@ function columnOf(offset: number, snippet: codeSnippet): number {
 }
 
 describe('resolveFeaturedMotion parity with the real editor', () => {
+  // Counted enclosing-bracket cases (e.g. 2[{) are skipped: the editor runs one findSymbol
+  // with repeat=N and carries depth over, which is not N chained single-token resolves.
+  // That family is non-countable (allowsCount: false); see the `{ } { X }` test below.
+  const isCountedEnclosingBracket = (c: ParityCase) =>
+    /^[1-9]$/.test(c.keys[0] ?? '') && /^[[\]]$/.test(c.keys[1] ?? '');
   const motionCases = parityCases.filter(
-    (c) => !c.keys.some((k) => NON_MOTION_KEYS.has(k))
+    (c) =>
+      !c.keys.some((k) => NON_MOTION_KEYS.has(k)) &&
+      !isCountedEnclosingBracket(c)
   );
 
   it('covers a meaningful number of recorded cases', () => {
@@ -157,6 +164,14 @@ describe('resolveFeaturedMotion', () => {
   it('[{ does nothing with no enclosing brace', () => {
     expect(resolveFeaturedMotion(0, '[{', factorial, 0)).toEqual([0, 0]);
     expect(resolveFeaturedMotion(98, ']}', factorial, 0)).toEqual([98, 0]);
+  });
+
+  it("editor's 2[{ is not two chained [{ (why enclosing brackets take no count)", () => {
+    const snippet = snippetFromCode('{ } { X }');
+    // One [{ from X lands on the enclosing { at 4. Chaining a second [{ finds nothing,
+    // whereas the editor's 2[{ carries depth over and jumps to the { at 0.
+    expect(resolveFeaturedMotion(6, '[{', snippet, 6)).toEqual([4, 4]);
+    expect(resolveFeaturedMotion(4, '[{', snippet, 4)).toEqual([4, 4]);
   });
 
   it('[{ skips sibling blocks that are already closed', () => {

@@ -195,6 +195,7 @@ function resolveEnclosingBracket(
   let depth = 0;
   for (let i = offset + step; i >= 0 && i < code.length; i += step) {
     if (code[i] === symbol) {
+      // Deliberately mirrors the editor's bracket isComplete (index.js ~L4178).
       depth++;
       if (depth >= 1) return [i, toLineColumn(i, codeSnippet).column];
     } else if (code[i] === reverseSymbol) {

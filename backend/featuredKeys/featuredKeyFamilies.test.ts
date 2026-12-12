@@ -52,6 +52,7 @@ describe('FEATURED_KEY_FAMILIES flags', () => {
   it('has the expected count and strictness flags', () => {
     expect(FEATURED_KEY_FAMILIES.MATCH_BRACKET.allowsCount).toBe(false);
     expect(FEATURED_KEY_FAMILIES.LINE_FIRST_CHAR.allowsCount).toBe(true);
+    expect(FEATURED_KEY_FAMILIES.ENCLOSING_BRACKET.allowsCount).toBe(false);
     expect(FEATURED_KEY_FAMILIES.REPEAT_FIND.requiresStrictSavings).toBe(false);
     expect(FEATURED_KEY_FAMILIES.WORD_SEARCH.requiresStrictSavings).toBe(true);
   });

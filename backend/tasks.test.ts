@@ -41,8 +41,8 @@ describe('generatePositionTask', () => {
       expect(
         task.codeSnippet.split('\n').every((line) => line.trim().length > 0)
       ).toBe(true);
-      // Target is never the starting position
-      expect(task.targetOffset).toBeGreaterThan(0);
+      // Target is never the starting position (featured tasks may start elsewhere)
+      expect(task.targetOffset).not.toBe(task.startOffset ?? 0);
       // targetPosition and targetOffset agree
       expect(positionToOffset(task.codeSnippet, task.targetPosition)).toBe(
         task.targetOffset

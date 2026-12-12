@@ -1,0 +1,1324 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`default solver output (no featured families) > matches the recorded navigation, delete and yank recommendations 1`] = `
+[
+  {
+    "deletes": [
+      null,
+      {
+        "recommendedSequence": [
+          "w",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 3,
+      },
+      {
+        "recommendedSequence": [
+          "w",
+          "d",
+          "i",
+          "{",
+        ],
+        "recommendedWeight": 4,
+      },
+      {
+        "recommendedSequence": [
+          "w",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 3,
+      },
+      {
+        "recommendedSequence": [
+          "w",
+          "d",
+          "i",
+          "(",
+        ],
+        "recommendedWeight": 4,
+      },
+      {
+        "recommendedSequence": [
+          "w",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 3,
+      },
+      {
+        "recommendedSequence": [
+          "w",
+          "d",
+          "i",
+          "[",
+        ],
+        "recommendedWeight": 4,
+      },
+      {
+        "recommendedSequence": [
+          "w",
+          "v",
+          "fo",
+          "d",
+        ],
+        "recommendedWeight": 5,
+      },
+    ],
+    "navigation": [
+      [
+        0,
+        0,
+        [],
+      ],
+      [
+        8,
+        2,
+        [
+          "fo",
+        ],
+      ],
+      [
+        15,
+        3,
+        [
+          "2",
+          "fn",
+        ],
+      ],
+      [
+        30,
+        3,
+        [
+          "j",
+          "f(",
+        ],
+      ],
+      [
+        49,
+        3,
+        [
+          "2",
+          "j",
+          "w",
+        ],
+      ],
+      [
+        57,
+        3,
+        [
+          "$",
+          "2",
+          "j",
+        ],
+      ],
+      [
+        74,
+        5,
+        [
+          "4",
+          "j",
+          "e",
+        ],
+      ],
+      [
+        84,
+        6,
+        [
+          "4",
+          "j",
+          "fo",
+        ],
+      ],
+      [
+        92,
+        6,
+        [
+          "4",
+          "j",
+          "f-",
+        ],
+      ],
+    ],
+    "snippetIndex": 0,
+    "yanks": [
+      {
+        "recommendedSequence": [
+          "w",
+          "y",
+          "e",
+          "fn",
+          "p",
+        ],
+        "recommendedWeight": 6,
+      },
+      {
+        "recommendedSequence": [
+          "y",
+          "y",
+          "2",
+          "fn",
+          "p",
+        ],
+        "recommendedWeight": 6,
+      },
+      {
+        "recommendedSequence": [
+          "w",
+          "y",
+          "%",
+          "fn",
+          "p",
+        ],
+        "recommendedWeight": 6,
+      },
+    ],
+  },
+  {
+    "deletes": [
+      {
+        "recommendedSequence": [
+          "f ",
+          "d",
+          "e",
+        ],
+        "recommendedWeight": 4,
+      },
+      {
+        "recommendedSequence": [
+          "f ",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      {
+        "recommendedSequence": [
+          "e",
+          "d",
+          "i",
+          "{",
+        ],
+        "recommendedWeight": 4,
+      },
+      {
+        "recommendedSequence": [
+          "f ",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      {
+        "recommendedSequence": [
+          "e",
+          "d",
+          "i",
+          "(",
+        ],
+        "recommendedWeight": 4,
+      },
+      {
+        "recommendedSequence": [
+          "f ",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      {
+        "recommendedSequence": [
+          "e",
+          "d",
+          "i",
+          "[",
+        ],
+        "recommendedWeight": 4,
+      },
+      {
+        "recommendedSequence": [
+          "f ",
+          "v",
+          "e",
+          "d",
+        ],
+        "recommendedWeight": 5,
+      },
+    ],
+    "navigation": [
+      [
+        0,
+        0,
+        [],
+      ],
+      [
+        8,
+        2,
+        [
+          "fp",
+        ],
+      ],
+      [
+        16,
+        2,
+        [
+          "f,",
+        ],
+      ],
+      [
+        26,
+        1,
+        [
+          "$",
+        ],
+      ],
+      [
+        39,
+        3,
+        [
+          "j",
+          "fp",
+        ],
+      ],
+      [
+        54,
+        4,
+        [
+          "2",
+          "j",
+          "f=",
+        ],
+      ],
+      [
+        69,
+        5,
+        [
+          "3",
+          "j",
+          "ft",
+        ],
+      ],
+    ],
+    "snippetIndex": 1,
+    "yanks": [
+      {
+        "recommendedSequence": [
+          "f ",
+          "y",
+          "e",
+          "t,",
+          "p",
+        ],
+        "recommendedWeight": 7,
+      },
+      {
+        "recommendedSequence": [
+          "y",
+          "y",
+          "t,",
+          "p",
+        ],
+        "recommendedWeight": 5,
+      },
+      {
+        "recommendedSequence": [
+          "f ",
+          "y",
+          "%",
+          "t,",
+          "p",
+        ],
+        "recommendedWeight": 7,
+      },
+    ],
+  },
+  {
+    "deletes": [
+      null,
+      {
+        "recommendedSequence": [
+          "w",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 3,
+      },
+      {
+        "recommendedSequence": [
+          "w",
+          "d",
+          "i",
+          "{",
+        ],
+        "recommendedWeight": 4,
+      },
+      {
+        "recommendedSequence": [
+          "w",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 3,
+      },
+      {
+        "recommendedSequence": [
+          "w",
+          "d",
+          "i",
+          "(",
+        ],
+        "recommendedWeight": 4,
+      },
+      {
+        "recommendedSequence": [
+          "w",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 3,
+      },
+      {
+        "recommendedSequence": [
+          "w",
+          "d",
+          "i",
+          "[",
+        ],
+        "recommendedWeight": 4,
+      },
+      {
+        "recommendedSequence": [
+          "w",
+          "v",
+          "fr",
+          "d",
+        ],
+        "recommendedWeight": 5,
+      },
+    ],
+    "navigation": [
+      [
+        0,
+        0,
+        [],
+      ],
+      [
+        8,
+        2,
+        [
+          "fr",
+        ],
+      ],
+      [
+        15,
+        2,
+        [
+          "fc",
+        ],
+      ],
+      [
+        23,
+        3,
+        [
+          "t[",
+          "h",
+        ],
+      ],
+      [
+        31,
+        3,
+        [
+          "f,",
+          "e",
+        ],
+      ],
+      [
+        40,
+        3,
+        [
+          "$",
+          "Fn",
+        ],
+      ],
+      [
+        48,
+        2,
+        [
+          "t)",
+        ],
+      ],
+      [
+        62,
+        3,
+        [
+          "j",
+          "fe",
+        ],
+      ],
+      [
+        76,
+        4,
+        [
+          "2",
+          "j",
+          "fn",
+        ],
+      ],
+      [
+        85,
+        4,
+        [
+          "2",
+          "j",
+          "f=",
+        ],
+      ],
+      [
+        95,
+        3,
+        [
+          "$",
+          "2",
+          "j",
+        ],
+      ],
+      [
+        108,
+        5,
+        [
+          "fs",
+          "3",
+          "j",
+        ],
+      ],
+      [
+        117,
+        5,
+        [
+          "3",
+          "j",
+          "tg",
+        ],
+      ],
+      [
+        134,
+        6,
+        [
+          "4",
+          "j",
+          "fn",
+        ],
+      ],
+      [
+        144,
+        6,
+        [
+          "4",
+          "j",
+          "fe",
+        ],
+      ],
+      [
+        153,
+        6,
+        [
+          "4",
+          "j",
+          "fg",
+        ],
+      ],
+      [
+        162,
+        6,
+        [
+          "4",
+          "j",
+          "t)",
+        ],
+      ],
+      [
+        181,
+        7,
+        [
+          "5",
+          "j",
+          "f(",
+        ],
+      ],
+      [
+        188,
+        7,
+        [
+          "5",
+          "j",
+          "fd",
+        ],
+      ],
+      [
+        197,
+        7,
+        [
+          "5",
+          "j",
+          "fg",
+        ],
+      ],
+      [
+        218,
+        8,
+        [
+          "6",
+          "j",
+          "ft",
+        ],
+      ],
+      [
+        226,
+        7,
+        [
+          "$",
+          "6",
+          "j",
+        ],
+      ],
+      [
+        252,
+        10,
+        [
+          "8",
+          "j",
+          "t[",
+        ],
+      ],
+      [
+        261,
+        10,
+        [
+          "8",
+          "j",
+          "ft",
+        ],
+      ],
+      [
+        269,
+        9,
+        [
+          "$",
+          "8",
+          "j",
+        ],
+      ],
+      [
+        291,
+        11,
+        [
+          "9",
+          "j",
+          "fi",
+        ],
+      ],
+      [
+        310,
+        12,
+        [
+          "10",
+          "j",
+          "fl",
+        ],
+      ],
+      [
+        331,
+        12,
+        [
+          "9",
+          "j",
+          "e",
+          "2",
+          "j",
+        ],
+      ],
+      [
+        342,
+        13,
+        [
+          "11",
+          "j",
+          "f1",
+        ],
+      ],
+      [
+        368,
+        16,
+        [
+          "14",
+          "j",
+          "fu",
+        ],
+      ],
+    ],
+    "snippetIndex": 2,
+    "yanks": [
+      {
+        "recommendedSequence": [
+          "w",
+          "y",
+          "e",
+          "fc",
+          "p",
+        ],
+        "recommendedWeight": 6,
+      },
+      {
+        "recommendedSequence": [
+          "y",
+          "y",
+          "fc",
+          "p",
+        ],
+        "recommendedWeight": 5,
+      },
+      {
+        "recommendedSequence": [
+          "w",
+          "y",
+          "%",
+          "fc",
+          "p",
+        ],
+        "recommendedWeight": 6,
+      },
+    ],
+  },
+  {
+    "deletes": [
+      null,
+      {
+        "recommendedSequence": [
+          "f ",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      {
+        "recommendedSequence": [
+          "e",
+          "d",
+          "i",
+          "{",
+        ],
+        "recommendedWeight": 4,
+      },
+      {
+        "recommendedSequence": [
+          "f ",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      {
+        "recommendedSequence": [
+          "e",
+          "d",
+          "i",
+          "(",
+        ],
+        "recommendedWeight": 4,
+      },
+      {
+        "recommendedSequence": [
+          "f ",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      {
+        "recommendedSequence": [
+          "e",
+          "d",
+          "i",
+          "[",
+        ],
+        "recommendedWeight": 4,
+      },
+      {
+        "recommendedSequence": [
+          "f ",
+          "v",
+          "tl",
+          "d",
+        ],
+        "recommendedWeight": 6,
+      },
+    ],
+    "navigation": [
+      [
+        0,
+        0,
+        [],
+      ],
+      [
+        8,
+        2,
+        [
+          "tl",
+        ],
+      ],
+      [
+        15,
+        2,
+        [
+          "ft",
+        ],
+      ],
+      [
+        23,
+        2,
+        [
+          "t[",
+        ],
+      ],
+      [
+        32,
+        2,
+        [
+          "t)",
+        ],
+      ],
+      [
+        46,
+        3,
+        [
+          "j",
+          "fi",
+        ],
+      ],
+      [
+        57,
+        3,
+        [
+          "ta",
+          "j",
+        ],
+      ],
+      [
+        69,
+        3,
+        [
+          "j",
+          "f+",
+        ],
+      ],
+      [
+        87,
+        4,
+        [
+          "2",
+          "j",
+          "f(",
+        ],
+      ],
+      [
+        97,
+        4,
+        [
+          "2",
+          "j",
+          "f;",
+        ],
+      ],
+      [
+        111,
+        4,
+        [
+          "2",
+          "j",
+          "f1",
+        ],
+      ],
+      [
+        133,
+        4,
+        [
+          "3",
+          "j",
+          "w",
+        ],
+      ],
+      [
+        141,
+        5,
+        [
+          "3",
+          "j",
+          "fj",
+        ],
+      ],
+      [
+        150,
+        5,
+        [
+          "2",
+          "j",
+          "t-",
+          "j",
+        ],
+      ],
+      [
+        177,
+        6,
+        [
+          "4",
+          "j",
+          "fn",
+        ],
+      ],
+      [
+        187,
+        6,
+        [
+          "4",
+          "j",
+          "fa",
+        ],
+      ],
+      [
+        211,
+        6,
+        [
+          "5",
+          "j",
+          "w",
+        ],
+      ],
+      [
+        220,
+        7,
+        [
+          "f]",
+          "5",
+          "j",
+        ],
+      ],
+      [
+        229,
+        7,
+        [
+          "6",
+          "j",
+          "b",
+        ],
+      ],
+      [
+        254,
+        8,
+        [
+          "6",
+          "j",
+          "f+",
+        ],
+      ],
+      [
+        264,
+        8,
+        [
+          "6",
+          "j",
+          "fp",
+        ],
+      ],
+    ],
+    "snippetIndex": 3,
+    "yanks": [
+      {
+        "recommendedSequence": [
+          "f ",
+          "y",
+          "e",
+          "e",
+          "p",
+        ],
+        "recommendedWeight": 6,
+      },
+      {
+        "recommendedSequence": [
+          "y",
+          "y",
+          "ft",
+          "p",
+        ],
+        "recommendedWeight": 5,
+      },
+      {
+        "recommendedSequence": [
+          "f ",
+          "y",
+          "%",
+          "e",
+          "p",
+        ],
+        "recommendedWeight": 6,
+      },
+    ],
+  },
+  {
+    "deletes": [
+      null,
+      {
+        "recommendedSequence": [
+          "fc",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      {
+        "recommendedSequence": [
+          "fu",
+          "d",
+          "i",
+          "{",
+        ],
+        "recommendedWeight": 5,
+      },
+      {
+        "recommendedSequence": [
+          "fc",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      {
+        "recommendedSequence": [
+          "fu",
+          "d",
+          "i",
+          "(",
+        ],
+        "recommendedWeight": 5,
+      },
+      {
+        "recommendedSequence": [
+          "fc",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      {
+        "recommendedSequence": [
+          "fu",
+          "d",
+          "i",
+          "[",
+        ],
+        "recommendedWeight": 5,
+      },
+      {
+        "recommendedSequence": [
+          "fc",
+          "v",
+          "fo",
+          "d",
+        ],
+        "recommendedWeight": 6,
+      },
+    ],
+    "navigation": [
+      [
+        0,
+        0,
+        [],
+      ],
+      [
+        8,
+        2,
+        [
+          "fo",
+        ],
+      ],
+      [
+        16,
+        3,
+        [
+          "$",
+          "Tv",
+        ],
+      ],
+      [
+        23,
+        3,
+        [
+          "2",
+          "fs",
+        ],
+      ],
+      [
+        30,
+        3,
+        [
+          "2",
+          "fc",
+        ],
+      ],
+      [
+        39,
+        2,
+        [
+          "fh",
+        ],
+      ],
+      [
+        52,
+        2,
+        [
+          "e",
+          "j",
+        ],
+      ],
+      [
+        60,
+        3,
+        [
+          "j",
+          "fd",
+        ],
+      ],
+      [
+        69,
+        3,
+        [
+          "j",
+          "f=",
+        ],
+      ],
+      [
+        82,
+        3,
+        [
+          "e",
+          "2",
+          "j",
+        ],
+      ],
+      [
+        90,
+        4,
+        [
+          "2",
+          "j",
+          "fd",
+        ],
+      ],
+      [
+        98,
+        4,
+        [
+          "2",
+          "j",
+          "tn",
+        ],
+      ],
+      [
+        107,
+        4,
+        [
+          "2",
+          "j",
+          "t;",
+        ],
+      ],
+      [
+        119,
+        4,
+        [
+          "3",
+          "j",
+          "e",
+        ],
+      ],
+      [
+        128,
+        5,
+        [
+          "3",
+          "j",
+          "tx",
+        ],
+      ],
+      [
+        137,
+        5,
+        [
+          "3",
+          "j",
+          "t;",
+        ],
+      ],
+      [
+        150,
+        6,
+        [
+          "4",
+          "j",
+          "f(",
+        ],
+      ],
+      [
+        157,
+        6,
+        [
+          "4",
+          "j",
+          "ft",
+        ],
+      ],
+      [
+        166,
+        6,
+        [
+          "4",
+          "j",
+          "f)",
+        ],
+      ],
+      [
+        185,
+        7,
+        [
+          "5",
+          "j",
+          "fc",
+        ],
+      ],
+      [
+        192,
+        7,
+        [
+          "5",
+          "j",
+          "f-",
+        ],
+      ],
+      [
+        208,
+        7,
+        [
+          "6",
+          "j",
+          "w",
+        ],
+      ],
+      [
+        215,
+        8,
+        [
+          "6",
+          "j",
+          "f-",
+        ],
+      ],
+      [
+        224,
+        8,
+        [
+          "6",
+          "j",
+          "fp",
+        ],
+      ],
+      [
+        240,
+        9,
+        [
+          "7",
+          "j",
+          "fe",
+        ],
+      ],
+      [
+        249,
+        9,
+        [
+          "7",
+          "j",
+          "tn",
+        ],
+      ],
+      [
+        265,
+        9,
+        [
+          "7",
+          "j",
+          "e",
+          "j",
+        ],
+      ],
+      [
+        274,
+        10,
+        [
+          "8",
+          "j",
+          "fx",
+        ],
+      ],
+      [
+        291,
+        11,
+        [
+          "w",
+          "10",
+          "j",
+        ],
+      ],
+      [
+        299,
+        11,
+        [
+          "$",
+          "10",
+          "j",
+        ],
+      ],
+    ],
+    "snippetIndex": 4,
+    "yanks": [
+      {
+        "recommendedSequence": [
+          "fc",
+          "y",
+          "e",
+          "fv",
+          "p",
+        ],
+        "recommendedWeight": 7,
+      },
+      {
+        "recommendedSequence": [
+          "y",
+          "y",
+          "fv",
+          "p",
+        ],
+        "recommendedWeight": 5,
+      },
+      {
+        "recommendedSequence": [
+          "fc",
+          "y",
+          "%",
+          "fv",
+          "p",
+        ],
+        "recommendedWeight": 7,
+      },
+    ],
+  },
+]
+`;

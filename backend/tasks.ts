@@ -126,7 +126,7 @@ export function generatePositionTask(
     snippetData,
     random
   );
-  if (featuredTask) return featuredTask as PositionTask;
+  if (featuredTask?.type === 'navigate') return featuredTask;
   const snippet = removeEmptyLines(snippetData.code);
   const positions = findInterestingPositions(snippet);
   const validPositions = positions.filter(
@@ -194,7 +194,7 @@ export function generateDeleteTask(
     throw new Error('No code snippets available to generate delete task');
   }
   const featuredTask = maybeGenerateFeaturedTask('delete', snippetData, random);
-  if (featuredTask) return featuredTask as DeleteTask;
+  if (featuredTask?.type === 'delete') return featuredTask;
   const snippet = removeEmptyLines(snippetData.code);
 
   // Build available strategies based on what the snippet contains
@@ -353,7 +353,7 @@ export function generateYankPasteTask(
     snippetData,
     random
   );
-  if (featuredTask) return featuredTask as YankPasteTask;
+  if (featuredTask?.type === 'yank_paste') return featuredTask;
   const snippet = removeEmptyLines(snippetData.code);
   const words = snippetData.wordIndices;
 

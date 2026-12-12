@@ -5,18 +5,7 @@ import {
   tryGenerateYankLineTask,
 } from './featuredYankPasteTask.js';
 import type { codeSnippet, YankPasteTask } from '../types.js';
-
-/** Small seeded PRNG so tests are reproducible. */
-function mulberry32(seed: number): () => number {
-  let state = seed;
-  return () => {
-    state |= 0;
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+import { mulberry32 } from './testRandom.js';
 
 const FACTORIAL = CODE_SNIPPIT_OBJECTS[0] as codeSnippet;
 const SEEDS = Array.from({ length: 20 }, (_, i) => i + 1);

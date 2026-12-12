@@ -13,6 +13,7 @@ import {
   generateRaceTaskBatches,
   checkPositionTask,
 } from './tasks.js';
+import { mulberry32 } from './featuredKeys/testRandom.js';
 
 const DRAWS = 10;
 
@@ -122,18 +123,6 @@ describe('checkPositionTask', () => {
   });
 });
 
-/** Small seeded PRNG so tests are reproducible. */
-function mulberry32(seed: number): () => number {
-  let state = seed;
-  return () => {
-    state |= 0;
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 describe('featured-key mixing', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -166,11 +155,11 @@ describe('featured-key mixing', () => {
   });
 
   it('falls back to a regular delete task when the featured generator gives up', () => {
-    vi.spyOn(
-      featuredDeleteTask,
-      'tryGenerateDeleteToEndOfLineTask'
-    ).mockReturnValue(null);
+    const spy = vi
+      .spyOn(featuredDeleteTask, 'tryGenerateDeleteToEndOfLineTask')
+      .mockReturnValue(null);
     const task = generateDeleteTask(() => 0);
+    expect(spy).toHaveBeenCalled();
     expect(task.type).toBe('delete');
     expect(task.featuredKey).toBeUndefined();
     expect(task.targetRange.from).toBeLessThan(task.targetRange.to);
@@ -179,9 +168,9 @@ describe('featured-key mixing', () => {
   it('keeps the featured share near the configured probability', () => {
     const random = mulberry32(2024);
     const total = 200;
-    const tasks = [
-      ...Array.from({ length: total }, () => generatePositionTask(random)),
-    ];
+    const tasks = Array.from({ length: total }, () =>
+      generatePositionTask(random)
+    );
     const share = tasks.filter((t) => t.featuredKey).length / total;
     expect(share).toBeGreaterThan(0.1);
     expect(share).toBeLessThan(0.3);

@@ -15,7 +15,7 @@ import {
   linewisePasteResults,
 } from '../taskBuilders.js';
 import { buildFeaturedKeyHint } from './featuredKeyFamilies.js';
-import { MAX_FEATURED_GENERATION_ATTEMPTS } from './featuredNavigateTask.js';
+import { MAX_FEATURED_GENERATION_ATTEMPTS } from './featuredTaskConfig.js';
 
 /** Single-character lines are skipped for line yanks so `yy` is never confused with `yl`. */
 const MIN_YANKABLE_LINE_LENGTH = 2;

@@ -20,6 +20,7 @@ import {
   characterwisePasteResults,
   linewisePasteResults,
 } from './taskBuilders.js';
+import { maybeGenerateFeaturedTask } from './featuredKeys/featuredTaskSelector.js';
 /**
  * Remove empty lines from a code snippet
  */
@@ -110,14 +111,22 @@ function generateDescription(): string {
 /**
  * Generate a random position task
  */
-export function generatePositionTask(): PositionTask {
+export function generatePositionTask(
+  random: () => number = Math.random
+): PositionTask {
   const generationStartedAt = Date.now();
-  const snippetIndex = Math.floor(Math.random() * CODE_SNIPPIT_OBJECTS.length);
+  const snippetIndex = Math.floor(random() * CODE_SNIPPIT_OBJECTS.length);
   const snippetData =
     CODE_SNIPPIT_OBJECTS[snippetIndex] ?? CODE_SNIPPIT_OBJECTS[0];
   if (!snippetData) {
     throw new Error('No code snippets available to generate navigate task');
   }
+  const featuredTask = maybeGenerateFeaturedTask(
+    'navigate',
+    snippetData,
+    random
+  );
+  if (featuredTask) return featuredTask as PositionTask;
   const snippet = removeEmptyLines(snippetData.code);
   const positions = findInterestingPositions(snippet);
   const validPositions = positions.filter(
@@ -174,14 +183,18 @@ function getValidInnerIndices(code: string, indices: IntTuple[]): IntTuple[] {
 
 type DeleteStrategyExecutor = () => IntTuple;
 
-export function generateDeleteTask(): DeleteTask {
+export function generateDeleteTask(
+  random: () => number = Math.random
+): DeleteTask {
   const generationStartedAt = Date.now();
-  const snippetIndex = Math.floor(Math.random() * CODE_SNIPPIT_OBJECTS.length);
+  const snippetIndex = Math.floor(random() * CODE_SNIPPIT_OBJECTS.length);
   const snippetData =
     CODE_SNIPPIT_OBJECTS[snippetIndex] ?? CODE_SNIPPIT_OBJECTS[0];
   if (!snippetData) {
     throw new Error('No code snippets available to generate delete task');
   }
+  const featuredTask = maybeGenerateFeaturedTask('delete', snippetData, random);
+  if (featuredTask) return featuredTask as DeleteTask;
   const snippet = removeEmptyLines(snippetData.code);
 
   // Build available strategies based on what the snippet contains
@@ -326,13 +339,21 @@ type YankStrategyExecutor = () => {
   linewise: boolean;
 };
 
-export function generateYankPasteTask(): YankPasteTask {
-  const snippetIndex = Math.floor(Math.random() * CODE_SNIPPIT_OBJECTS.length);
+export function generateYankPasteTask(
+  random: () => number = Math.random
+): YankPasteTask {
+  const snippetIndex = Math.floor(random() * CODE_SNIPPIT_OBJECTS.length);
   const snippetData =
     CODE_SNIPPIT_OBJECTS[snippetIndex] ?? CODE_SNIPPIT_OBJECTS[0];
   if (!snippetData) {
     throw new Error('No code snippets available to generate yank_paste task');
   }
+  const featuredTask = maybeGenerateFeaturedTask(
+    'yank_paste',
+    snippetData,
+    random
+  );
+  if (featuredTask) return featuredTask as YankPasteTask;
   const snippet = removeEmptyLines(snippetData.code);
   const words = snippetData.wordIndices;
 
@@ -491,15 +512,15 @@ export function generateYankPasteTask(): YankPasteTask {
 }
 
 export function generateYankPasteTasks(count: number): Task[] {
-  return Array.from({ length: count }, generateYankPasteTask);
+  return Array.from({ length: count }, () => generateYankPasteTask());
 }
 
 export function generatePositionTasks(count: number): Task[] {
-  return Array.from({ length: count }, generatePositionTask);
+  return Array.from({ length: count }, () => generatePositionTask());
 }
 
 export function generateDeleteTasks(count: number): Task[] {
-  return Array.from({ length: count }, generateDeleteTask);
+  return Array.from({ length: count }, () => generateDeleteTask());
 }
 
 /**

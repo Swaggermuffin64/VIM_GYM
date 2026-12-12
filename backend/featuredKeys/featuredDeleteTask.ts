@@ -2,7 +2,7 @@ import type { codeSnippet, DeleteTask } from '../types.js';
 import { getRecommendedDeleteSequence } from '../multiplayer/vimGraph.js';
 import { buildDeleteTask } from '../taskBuilders.js';
 import { buildFeaturedKeyHint } from './featuredKeyFamilies.js';
-import { MAX_FEATURED_GENERATION_ATTEMPTS } from './featuredNavigateTask.js';
+import { MAX_FEATURED_GENERATION_ATTEMPTS } from './featuredTaskConfig.js';
 
 /** A `D` target needs at least this many characters from the cursor to the line end. */
 const MIN_CHARACTERS_TO_LINE_END = 2;

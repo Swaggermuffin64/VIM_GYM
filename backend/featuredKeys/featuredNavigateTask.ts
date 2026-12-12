@@ -13,15 +13,10 @@ import {
   buildFeaturedKeyHint,
   FEATURED_KEY_FAMILIES,
 } from './featuredKeyFamilies.js';
+import { MAX_FEATURED_GENERATION_ATTEMPTS } from './featuredTaskConfig.js';
 
 /** Snippets taller than this are not featured for H/M/L (the whole snippet must fit on screen). */
 export const SCREEN_LINES_MAX_SNIPPET_LINES = 16;
-
-/**
- * How many random (start, target) pairs to try before giving up.
- * Task 9 moves this into featuredTaskSelector.ts.
- */
-export const MAX_FEATURED_GENERATION_ATTEMPTS = 5;
 
 /** A REPEAT_FIND plan only teaches `;` when the target is at least this many matches past the start. */
 const MIN_EARLIER_MATCHES_FOR_REPEAT_FIND = 2;

@@ -328,3 +328,101 @@ describe('getRecommendedYankPasteSequence', () => {
     expect(rec!.recommendedSequence.slice(0, 2)).toEqual(['y', 'l']);
   });
 });
+
+describe('shortestVimSequenceLazy with featured key families', () => {
+  const factorialSnippet = CODE_SNIPPIT_OBJECTS[0]!;
+
+  it('+ shortens the line-down path', () => {
+    expect(shortestVimSequenceLazy(factorialSnippet, 0, 69)[0]).toBe(5);
+    expect(
+      shortestVimSequenceLazy(factorialSnippet, 0, 69, undefined, {
+        featuredFamilies: ['LINE_FIRST_CHAR'],
+      })
+    ).toEqual([4, ['4', '+']]);
+  });
+
+  it('G reaches the last line in one key', () => {
+    expect(
+      shortestVimSequenceLazy(factorialSnippet, 0, 98, undefined, {
+        featuredFamilies: ['FILE_EDGES'],
+      })
+    ).toEqual([1, ['G']]);
+  });
+
+  it('% jumps to the partner bracket', () => {
+    expect(
+      shortestVimSequenceLazy(factorialSnippet, 0, 19, undefined, {
+        featuredFamilies: ['MATCH_BRACKET'],
+      })
+    ).toEqual([1, ['%']]);
+  });
+
+  it('[{ climbs to the enclosing block', () => {
+    const withoutFamily = shortestVimSequenceLazy(factorialSnippet, 69, 21, 4);
+    const [weight, sequence] = shortestVimSequenceLazy(
+      factorialSnippet,
+      69,
+      21,
+      4,
+      { featuredFamilies: ['ENCLOSING_BRACKET'] }
+    );
+    expect(weight).toBe(2);
+    expect(sequence).toEqual(['[{']);
+    expect(weight).toBeLessThan(withoutFamily[0]);
+  });
+
+  it('* jumps to the next match', () => {
+    expect(
+      shortestVimSequenceLazy(factorialSnippet, 0, 14, undefined, {
+        featuredFamilies: ['WORD_SEARCH'],
+      })
+    ).toEqual([1, ['*']]);
+  });
+
+  it('cache does not leak between family sets', () => {
+    const featured = shortestVimSequenceLazy(
+      factorialSnippet,
+      0,
+      98,
+      undefined,
+      {
+        featuredFamilies: ['FILE_EDGES'],
+      }
+    );
+    expect(featured[0]).toBe(1);
+    expect(shortestVimSequenceLazy(factorialSnippet, 0, 98)[0]).toBe(5);
+  });
+
+  it('never gives a count to keys whose family disallows counts', () => {
+    const [, sequence] = shortestVimSequenceLazy(factorialSnippet, 69, 21, 4, {
+      featuredFamilies: ['ENCLOSING_BRACKET', 'FILE_EDGES', 'MATCH_BRACKET'],
+    });
+    expect(sequence.join(' ')).not.toMatch(/\d\s?(\[\{|\]\}|\[\(|\]\)|%|G|gg)/);
+  });
+});
+
+describe('featured families reach delete and yank planners', () => {
+  const factorialSnippet = CODE_SNIPPIT_OBJECTS[0]!;
+
+  it('yank-line plan navigates to the paste offset with G when FILE_EDGES is on', () => {
+    const plain = getRecommendedYankPasteSequence(
+      factorialSnippet,
+      'LINE',
+      4,
+      9,
+      98
+    );
+    const featured = getRecommendedYankPasteSequence(
+      factorialSnippet,
+      'LINE',
+      4,
+      9,
+      98,
+      0,
+      { featuredFamilies: ['FILE_EDGES'] }
+    );
+    expect(featured!.recommendedSequence).toContain('G');
+    expect(featured!.recommendedWeight).toBeLessThan(plain!.recommendedWeight);
+    expect(plain!.recommendedSequence).not.toContain('G');
+  });
+});

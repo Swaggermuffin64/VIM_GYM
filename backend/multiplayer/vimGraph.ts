@@ -1,4 +1,13 @@
-import type { codeSnippet, DeleteStrategy, YankStrategy } from '../types.js';
+import type {
+  codeSnippet,
+  DeleteStrategy,
+  FeaturedKeyFamily,
+  YankStrategy,
+} from '../types.js';
+import {
+  FEATURED_KEY_FAMILIES,
+  getSolverMotionKeys,
+} from '../featuredKeys/featuredKeyFamilies.js';
 import {
   getLineFromOffset,
   resolveKeyOffset,
@@ -65,19 +74,48 @@ function shouldPreferCandidateOnTie(
   );
 }
 
+/**
+ * Extra switches for a solve. `featuredFamilies` turns on niche key families (e.g. `+`,
+ * `G`, `%`) on top of the base key set; leaving it empty gives the regular solver that
+ * ordinary tasks and their recommended sequences are built on.
+ */
+export interface SolverOptions {
+  featuredFamilies?: readonly FeaturedKeyFamily[];
+}
+
+/** Motion keys that must never take a count, because the editor's count means something else. */
+function getKeysThatTakeNoCount(
+  families: readonly FeaturedKeyFamily[]
+): Set<string> {
+  const noCountKeys = new Set<string>();
+  for (const family of families) {
+    const definition = FEATURED_KEY_FAMILIES[family];
+    if (definition.allowsCount) continue;
+    for (const key of definition.solverMotionKeys) noCountKeys.add(key);
+  }
+  return noCountKeys;
+}
+
+/** Stable text form of a family set (sorted, comma-joined) used in the shortest-path cache key. */
+function describeFamilySet(families: readonly FeaturedKeyFamily[]): string {
+  return [...families].sort().join(',');
+}
+
 function getMotionKeysForOffset(
   offset: number,
-  codeSnippet: codeSnippet
+  codeSnippet: codeSnippet,
+  families: readonly FeaturedKeyFamily[] = []
 ): string[] {
+  const featuredKeys = getSolverMotionKeys(families);
   //adds base keys, and f, F, t, T for every unique letter in a line
   const baseKeys = ['h', 'j', 'k', 'l', 'w', 'e', 'b', '0', '$'];
   const lineNumber = getLineFromOffset(offset, codeSnippet);
   const precomputedKeys = codeSnippet.precomputed?.motionKeysByLine[lineNumber];
   if (precomputedKeys && precomputedKeys.length > 0) {
-    return precomputedKeys;
+    return [...precomputedKeys, ...featuredKeys];
   }
   const lineRange = codeSnippet.lineOffsetRanges[lineNumber];
-  if (!lineRange) return baseKeys;
+  if (!lineRange) return [...baseKeys, ...featuredKeys];
 
   const [lineStart, lineEndExclusive] = lineRange;
   const lineText = codeSnippet.code.slice(lineStart, lineEndExclusive);
@@ -87,7 +125,7 @@ function getMotionKeysForOffset(
   for (const char of uniqueChars) {
     targetedKeys.push(`f${char}`, `F${char}`, `t${char}`, `T${char}`);
   }
-  return [...baseKeys, ...targetedKeys];
+  return [...baseKeys, ...targetedKeys, ...featuredKeys];
 }
 
 // START LAZY DIJKSTRA CREATION
@@ -206,21 +244,21 @@ interface lazyNeighbor {
 // From that offset, record all possible resulting offset, weight and keySequence
 function getLazyNeighbors(
   state: vimCursorState,
-  codeSnippet: codeSnippet
+  codeSnippet: codeSnippet,
+  families: readonly FeaturedKeyFamily[] = []
 ): lazyNeighbor[] {
   //[{offset, preferredX}, ...]
   const neighbors: lazyNeighbor[] = [];
-  const vimKeys = getMotionKeysForOffset(state.offset, codeSnippet);
+  const vimKeys = getMotionKeysForOffset(state.offset, codeSnippet, families);
+  const noCountKeys = getKeysThatTakeNoCount(families);
 
   // h, j , k, l, fa, fb, ...
   for (const key of vimKeys) {
     // most amount of times a key can be repeated until the action is redundant
 
-    const keyMaxFactor = findMaxFactor(
-      state.offset,
-      key,
-      codeSnippet,
-      state.preferredX
+    const keyMaxFactor = Math.min(
+      findMaxFactor(state.offset, key, codeSnippet, state.preferredX),
+      noCountKeys.has(key) ? 1 : Infinity
     );
     if (keyMaxFactor <= 0) continue;
     // [ {offset, relativeX}, ...] all possible resulting { offset, relativeX } for the multiples of the keys
@@ -260,8 +298,10 @@ export function shortestVimSequenceLazy(
   codeSnippet: codeSnippet,
   startingOffset: number,
   targetOffset: number,
-  startingPreferredX?: number
+  startingPreferredX?: number,
+  options: SolverOptions = {}
 ): [totalWeight: number, keySequence: string[]] {
+  const families = options.featuredFamilies ?? [];
   const startLine = getLineFromOffset(startingOffset, codeSnippet);
   const startLineRange =
     startLine >= 0 ? codeSnippet.lineOffsetRanges[startLine] : undefined;
@@ -304,7 +344,7 @@ export function shortestVimSequenceLazy(
     }
 
     //{to: (offset, relativeX}, weight, keySequence} for all added vim motions and multiples
-    const neighbors = getLazyNeighbors(currentState, codeSnippet);
+    const neighbors = getLazyNeighbors(currentState, codeSnippet, families);
     for (const neighbor of neighbors) {
       const neighborKey = encodeStateKey(neighbor.to);
       const candidateDistance = currentBest.distance + neighbor.weight;
@@ -349,8 +389,10 @@ function shortestVimSequenceLazyToAnyTarget(
   codeSnippet: codeSnippet,
   startingOffset: number,
   targetOffsets: number[],
-  startingPreferredX?: number
+  startingPreferredX?: number,
+  options: SolverOptions = {}
 ): shortestAnyTargetResult | null {
+  const families = options.featuredFamilies ?? [];
   const uniqueTargets = new Set<number>(
     targetOffsets.filter(
       (offset) => offset >= 0 && offset < codeSnippet.code.length
@@ -408,7 +450,7 @@ function shortestVimSequenceLazyToAnyTarget(
       continue;
     }
 
-    const neighbors = getLazyNeighbors(currentState, codeSnippet);
+    const neighbors = getLazyNeighbors(currentState, codeSnippet, families);
     for (const neighbor of neighbors) {
       const neighborKey = encodeStateKey(neighbor.to);
       const candidateDistance = currentBest.distance + neighbor.weight;
@@ -465,9 +507,10 @@ function buildShortestPathCacheKey(
   codeSnippet: codeSnippet,
   startOffset: number,
   startPreferredX: number,
-  targetOffset: number
+  targetOffset: number,
+  families: readonly FeaturedKeyFamily[]
 ): string {
-  return `${getSnippetCacheId(codeSnippet)}|${startOffset}|${startPreferredX}|${targetOffset}`;
+  return `${getSnippetCacheId(codeSnippet)}|${startOffset}|${startPreferredX}|${targetOffset}|${describeFamilySet(families)}`;
 }
 
 function setCachedShortestPathResult(
@@ -490,13 +533,15 @@ function getShortestVimSequenceLazyMemoized(
   codeSnippet: codeSnippet,
   startingOffset: number,
   targetOffset: number,
-  startingPreferredX: number
+  startingPreferredX: number,
+  options: SolverOptions = {}
 ): [totalWeight: number, keySequence: string[]] {
   const key = buildShortestPathCacheKey(
     codeSnippet,
     startingOffset,
     startingPreferredX,
-    targetOffset
+    targetOffset,
+    options.featuredFamilies ?? []
   );
   const cached = shortestPathCache.get(key);
   if (cached) {
@@ -507,7 +552,8 @@ function getShortestVimSequenceLazyMemoized(
     codeSnippet,
     startingOffset,
     targetOffset,
-    startingPreferredX
+    startingPreferredX,
+    options
   );
   setCachedShortestPathResult(key, { weight, sequence: [...sequence] });
   return [weight, sequence];
@@ -572,13 +618,15 @@ function buildSingleAnchorDeletePlan(
   startingOffset: number,
   startingPreferredX: number,
   anchorOffset: number,
-  actionKeys: string[]
+  actionKeys: string[],
+  options: SolverOptions
 ): deletePlanCandidate | null {
   const [navWeight, navSequence] = getShortestVimSequenceLazyMemoized(
     codeSnippet,
     startingOffset,
     anchorOffset,
-    startingPreferredX
+    startingPreferredX,
+    options
   );
   if (navWeight < 0) return null;
   return {
@@ -592,13 +640,15 @@ function buildAnyAnchorDeletePlan(
   startingOffset: number,
   startingPreferredX: number,
   anchorOffsets: number[],
-  actionKeys: string[]
+  actionKeys: string[],
+  options: SolverOptions
 ): deletePlanCandidate | null {
   const bestNavigation = shortestVimSequenceLazyToAnyTarget(
     codeSnippet,
     startingOffset,
     anchorOffsets,
-    startingPreferredX
+    startingPreferredX,
+    options
   );
   if (!bestNavigation) return null;
   return {
@@ -612,13 +662,15 @@ function buildVisualDeletePlan(
   startingOffset: number,
   startingPreferredX: number,
   firstAnchor: number,
-  secondAnchor: number
+  secondAnchor: number,
+  options: SolverOptions
 ): deletePlanCandidate | null {
   const [firstNavWeight, firstNavSequence] = getShortestVimSequenceLazyMemoized(
     codeSnippet,
     startingOffset,
     firstAnchor,
-    startingPreferredX
+    startingPreferredX,
+    options
   );
   if (firstNavWeight < 0) return null;
 
@@ -634,7 +686,8 @@ function buildVisualDeletePlan(
       codeSnippet,
       firstEndState.offset,
       secondAnchor,
-      firstEndState.preferredX
+      firstEndState.preferredX,
+      options
     );
   if (secondNavWeight < 0) return null;
 
@@ -833,7 +886,8 @@ export function getRecommendedDeleteSequence(
   strategy: DeleteStrategy,
   from: number,
   to: number,
-  startingOffset = 0
+  startingOffset = 0,
+  options: SolverOptions = {}
 ): deleteRecommendation | null {
   const startingPreferredX = getOffsetColumn(codeSnippet, startingOffset);
   const inclusiveEnd = Math.max(from, to - 1);
@@ -847,7 +901,8 @@ export function getRecommendedDeleteSequence(
         startingOffset,
         startingPreferredX,
         from,
-        ['x']
+        ['x'],
+        options
       );
       if (xCandidate) candidates.push(xCandidate);
     }
@@ -860,7 +915,8 @@ export function getRecommendedDeleteSequence(
         startingOffset,
         startingPreferredX,
         from,
-        actionKeys
+        actionKeys,
+        options
       );
       if (candidate) candidates.push(candidate);
     }
@@ -881,7 +937,8 @@ export function getRecommendedDeleteSequence(
         startingOffset,
         startingPreferredX,
         anchor,
-        ['d', '%']
+        ['d', '%'],
+        options
       );
       if (candidate) candidates.push(candidate);
     }
@@ -909,7 +966,8 @@ export function getRecommendedDeleteSequence(
       startingOffset,
       startingPreferredX,
       anchors,
-      ['d', 'i', textObjectChar]
+      ['d', 'i', textObjectChar],
+      options
     );
     if (candidate) candidates.push(candidate);
   }
@@ -920,7 +978,8 @@ export function getRecommendedDeleteSequence(
       startingOffset,
       startingPreferredX,
       from,
-      inclusiveEnd
+      inclusiveEnd,
+      options
     );
     if (aToB) candidates.push(aToB);
 
@@ -929,7 +988,8 @@ export function getRecommendedDeleteSequence(
       startingOffset,
       startingPreferredX,
       inclusiveEnd,
-      from
+      from,
+      options
     );
     if (bToA) candidates.push(bToA);
   }
@@ -958,13 +1018,15 @@ function buildYankPastePlan(
   yankAnchor: number,
   yankActionKeys: string[],
   cursorAfterYank: number,
-  pasteOffset: number
+  pasteOffset: number,
+  options: SolverOptions
 ): deletePlanCandidate | null {
   const [navToYankWeight, navToYankSeq] = getShortestVimSequenceLazyMemoized(
     codeSnippet,
     startingOffset,
     yankAnchor,
-    startingPreferredX
+    startingPreferredX,
+    options
   );
   if (navToYankWeight < 0) return null;
 
@@ -975,7 +1037,8 @@ function buildYankPastePlan(
     codeSnippet,
     cursorAfterYank,
     pasteOffset,
-    afterYankPreferredX
+    afterYankPreferredX,
+    options
   );
   if (navToPasteWeight < 0) return null;
 
@@ -995,7 +1058,8 @@ export function getRecommendedYankPasteSequence(
   yankFrom: number,
   yankTo: number,
   pasteOffset: number,
-  startingOffset = 0
+  startingOffset = 0,
+  options: SolverOptions = {}
 ): yankPasteRecommendation | null {
   const startingPreferredX = getOffsetColumn(codeSnippet, startingOffset);
   const candidates: deletePlanCandidate[] = [];
@@ -1014,7 +1078,8 @@ export function getRecommendedYankPasteSequence(
       yankFrom,
       isSingleChar ? ['y', 'l'] : ['y', 'e'],
       yankFrom,
-      pasteOffset
+      pasteOffset,
+      options
     );
     if (plan) candidates.push(plan);
   }
@@ -1032,7 +1097,8 @@ export function getRecommendedYankPasteSequence(
         codeSnippet,
         startingOffset,
         lineAnchors,
-        startingPreferredX
+        startingPreferredX,
+        options
       );
       if (bestNav) {
         const anchorOffset = bestNav.targetOffset;
@@ -1042,7 +1108,8 @@ export function getRecommendedYankPasteSequence(
             codeSnippet,
             anchorOffset,
             pasteOffset,
-            afterYankPreferredX
+            afterYankPreferredX,
+            options
           );
         if (navToPasteWeight >= 0) {
           candidates.push({
@@ -1070,7 +1137,8 @@ export function getRecommendedYankPasteSequence(
         anchor,
         ['y', '%'],
         yankFrom,
-        pasteOffset
+        pasteOffset,
+        options
       );
       if (plan) candidates.push(plan);
     }

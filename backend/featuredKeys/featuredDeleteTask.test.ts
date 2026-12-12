@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CODE_SNIPPIT_OBJECTS } from '../codeSnippets.js';
 import { getRecommendedDeleteSequence } from '../multiplayer/vimGraph.js';
+import parityCases from './featuredMotionParityCases.json' with { type: 'json' };
+import { buildDeleteTask } from '../taskBuilders.js';
 import { tryGenerateDeleteToEndOfLineTask } from './featuredDeleteTask.js';
 import type { codeSnippet, DeleteTask } from '../types.js';
 
@@ -100,6 +102,58 @@ describe('tryGenerateDeleteToEndOfLineTask', () => {
     expect(task.expectedResult).toBe(
       LAST_LINE_SNIPPET.code.slice(0, task.targetRange.from)
     );
-    expect(task.expectedResult).toContain('a\n');
+    const deletedTail = LAST_LINE_SNIPPET.code.slice(task.targetRange.from);
+    expect(task.expectedResult.startsWith('a\n')).toBe(true);
+    expect(task.expectedResult.endsWith(deletedTail)).toBe(false);
+    const resultLines = task.expectedResult.split('\n');
+    expect(resultLines).toHaveLength(2);
+    expect(resultLines[1]).toBe(
+      LAST_LINE_SNIPPET.code.slice(2, task.targetRange.from)
+    );
   });
+
+  it('returns null when no line has two characters to delete', () => {
+    const tinyLines: codeSnippet = {
+      ...LAST_LINE_SNIPPET,
+      code: 'a\nb',
+      wordIndices: [
+        [0, 1],
+        [2, 3],
+      ],
+      lineOffsetRanges: [
+        [0, 1],
+        [2, 3],
+      ],
+    };
+    expect(
+      tryGenerateDeleteToEndOfLineTask(tinyLines, mulberry32(1))
+    ).toBeNull();
+  });
+});
+
+describe('D matches the real editor (parity fixture)', () => {
+  const dCases = parityCases.cases.filter((c) => c.keys.join('') === 'D');
+
+  it('has the mid-line and last-line cases', () => {
+    expect(dCases.map((c) => c.name)).toEqual([
+      'D mid-line deletes to end of line',
+      'D on last line',
+    ]);
+  });
+
+  for (const parityCase of dCases) {
+    it(`expectedResult equals the editor doc: ${parityCase.name}`, () => {
+      const lineEndOrEnd = parityCase.doc.indexOf('\n', parityCase.startOffset);
+      const lineEnd =
+        lineEndOrEnd === -1 ? parityCase.doc.length : lineEndOrEnd;
+      const task = buildDeleteTask(
+        parityCase.doc,
+        parityCase.startOffset,
+        lineEnd,
+        'TO_END_OF_LINE',
+        null
+      );
+      expect(task.expectedResult).toBe(parityCase.expectedDoc);
+    });
+  }
 });

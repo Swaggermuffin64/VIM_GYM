@@ -938,6 +938,11 @@ function getValidInnerTextObjectAnchors(
   });
 }
 
+/**
+ * Recommends the shortest key plan to delete code[from, to). For 'TO_END_OF_LINE' the plan
+ * assumes `to` is the end of the line containing `from` (before the newline), since `D`
+ * deletes exactly that span.
+ */
 export function getRecommendedDeleteSequence(
   codeSnippet: codeSnippet,
   strategy: DeleteStrategy,

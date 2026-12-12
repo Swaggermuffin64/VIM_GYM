@@ -10,7 +10,10 @@ import {
   getRecommendedDeleteSequence,
   getRecommendedYankPasteSequence,
   findInnerTextObjectPairAtCursor,
+  getLazyNeighbors,
+  buildSolverKeyData,
 } from './vimGraph.js';
+import parityCases from '../featuredKeys/featuredMotionParityCases.json' with { type: 'json' };
 import { resolveKeyOffset } from './graphInfra.js';
 import { CODE_SNIPPIT_OBJECTS } from '../codeSnippets.js';
 
@@ -394,10 +397,88 @@ describe('shortestVimSequenceLazy with featured key families', () => {
   });
 
   it('never gives a count to keys whose family disallows counts', () => {
-    const [, sequence] = shortestVimSequenceLazy(factorialSnippet, 69, 21, 4, {
-      featuredFamilies: ['ENCLOSING_BRACKET', 'FILE_EDGES', 'MATCH_BRACKET'],
-    });
-    expect(sequence.join(' ')).not.toMatch(/\d\s?(\[\{|\]\}|\[\(|\]\)|%|G|gg)/);
+    // From inside the if-block of bubble_sort, an uncapped `2[{` would climb two
+    // levels to the for-j brace (weight 3). The editor's count does not repeat
+    // `[{`, so the solver must fall back to the 4-weight `$ 3k`.
+    const bubbleSortSnippet = CODE_SNIPPIT_OBJECTS[3]!;
+    const startInsideIfBlock = bubbleSortSnippet.lineOffsetRanges[5]![0] + 16;
+    const forJBraceOffset = 119;
+    expect(
+      shortestVimSequenceLazy(
+        bubbleSortSnippet,
+        startInsideIfBlock,
+        forJBraceOffset,
+        undefined,
+        { featuredFamilies: ['ENCLOSING_BRACKET'] }
+      )
+    ).toEqual([4, ['$', '3', 'k']]);
+  });
+});
+
+/** Single-line snippet with five `n` characters 8 apart and no word/brace indices. */
+function snippetWithFiveSpacedNs(): codeSnippet {
+  const code = 'n.......n.......n.......n.......n.......x';
+  return {
+    code,
+    wordIndices: [],
+    curlyBraceIndices: [],
+    parenthesisIndices: [],
+    bracketIndices: [],
+    lineOffsetRanges: [[0, code.length]],
+  };
+}
+
+describe('REPEAT_FIND re-expresses counted finds as ; repeats', () => {
+  const snippet = snippetWithFiveSpacedNs();
+  /** The cursor starts on the first n, so this is the 3rd n after the cursor. */
+  const thirdNOffset = 24;
+
+  it('reaches the 3rd n with fn;; at the same weight as 3fn (a tie by design)', () => {
+    const withoutRepeatFind = shortestVimSequenceLazy(snippet, 0, thirdNOffset);
+    const withRepeatFind = shortestVimSequenceLazy(
+      snippet,
+      0,
+      thirdNOffset,
+      undefined,
+      { featuredFamilies: ['REPEAT_FIND'] }
+    );
+    expect(withoutRepeatFind).toEqual([4, ['3', 'fn']]);
+    expect(withRepeatFind).toEqual([4, ['fn', ';', ';']]);
+  });
+
+  it('never emits ; after a t motion', () => {
+    const neighbors = getLazyNeighbors(
+      { offset: 0, preferredX: 0 },
+      snippet,
+      buildSolverKeyData(['REPEAT_FIND'])
+    );
+    const tEdges = neighbors.filter((neighbor) =>
+      neighbor.keySequence.some((token) => token.startsWith('t'))
+    );
+    expect(tEdges.length).toBeGreaterThan(0);
+    expect(tEdges.some((edge) => edge.keySequence.includes(';'))).toBe(false);
+  });
+
+  it('does not change the 2nd-find edge shape for default solves', () => {
+    expect(shortestVimSequenceLazy(snippet, 0, 8)).toEqual([2, ['fn']]);
+  });
+
+  it('edge [fn, ;] lands where the real editor lands for fn;;', () => {
+    const bubbleSortSnippet = CODE_SNIPPIT_OBJECTS[3]!;
+    const parityCase = parityCases.cases.find(
+      (candidate) => candidate.name === 'fn;; repeats find twice'
+    )!;
+    expect(parityCase.doc).toBe(bubbleSortSnippet.code);
+    const neighbors = getLazyNeighbors(
+      { offset: parityCase.startOffset, preferredX: parityCase.startOffset },
+      bubbleSortSnippet,
+      buildSolverKeyData(['REPEAT_FIND'])
+    );
+    const repeatedFindEdge = neighbors.find(
+      (neighbor) => neighbor.keySequence.join(' ') === 'fn ; ;'
+    );
+    expect(repeatedFindEdge?.to.offset).toBe(parityCase.expectedCursor);
+    expect(repeatedFindEdge?.weight).toBe(4);
   });
 });
 

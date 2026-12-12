@@ -96,17 +96,50 @@ function getKeysThatTakeNoCount(
   return noCountKeys;
 }
 
+/**
+ * Key data that depends only on which featured families are on, so each solve builds it
+ * once up front instead of recomputing it on every Dijkstra pop.
+ */
+export interface SolverKeyData {
+  /** Niche motion keys (e.g. `+`, `G`) added to every line's motion keys. */
+  featuredMotionKeys: string[];
+  /** Keys whose count must be capped at 1 because the editor's count means something else. */
+  noCountKeys: Set<string>;
+  /** True when counted f/F finds are re-expressed as `f{c}` followed by `;` repeats. */
+  usesRepeatFind: boolean;
+}
+
+/** Builds the SolverKeyData for a solve from its enabled featured families. */
+export function buildSolverKeyData(
+  families: readonly FeaturedKeyFamily[]
+): SolverKeyData {
+  return {
+    featuredMotionKeys: getSolverMotionKeys(families),
+    noCountKeys: getKeysThatTakeNoCount(families),
+    usesRepeatFind: families.includes('REPEAT_FIND'),
+  };
+}
+
+/** True for `f{c}` / `F{c}` keys, the only finds that `;` can replay (`t`/`T` land short of the char). */
+function isFindKey(key: string): boolean {
+  return key[0] === 'f' || key[0] === 'F';
+}
+
 /** Stable text form of a family set (sorted, comma-joined) used in the shortest-path cache key. */
 function describeFamilySet(families: readonly FeaturedKeyFamily[]): string {
   return [...families].sort().join(',');
 }
 
+/**
+ * Every motion key the solver may press from `offset`: the base keys, an f/F/t/T key for
+ * each distinct character on the cursor's line, plus the keys of the enabled featured
+ * families. Feeds getLazyNeighbors, which turns each key into graph edges.
+ */
 function getMotionKeysForOffset(
   offset: number,
   codeSnippet: codeSnippet,
-  families: readonly FeaturedKeyFamily[] = []
+  featuredKeys: readonly string[] = []
 ): string[] {
-  const featuredKeys = getSolverMotionKeys(families);
   //adds base keys, and f, F, t, T for every unique letter in a line
   const baseKeys = ['h', 'j', 'k', 'l', 'w', 'e', 'b', '0', '$'];
   const lineNumber = getLineFromOffset(offset, codeSnippet);
@@ -129,7 +162,7 @@ function getMotionKeysForOffset(
 }
 
 // START LAZY DIJKSTRA CREATION
-interface vimCursorState {
+export interface vimCursorState {
   offset: number;
   preferredX: number;
 }
@@ -234,7 +267,7 @@ function decodeStateKey(key: string): vimCursorState {
   };
 }
 
-interface lazyNeighbor {
+export interface lazyNeighbor {
   to: vimCursorState;
   weight: number;
   keySequence: string[];
@@ -242,15 +275,19 @@ interface lazyNeighbor {
 
 // For an offset, and for all possible vim keys and their multiples
 // From that offset, record all possible resulting offset, weight and keySequence
-function getLazyNeighbors(
+export function getLazyNeighbors(
   state: vimCursorState,
   codeSnippet: codeSnippet,
-  families: readonly FeaturedKeyFamily[] = []
+  keyData: SolverKeyData
 ): lazyNeighbor[] {
   //[{offset, preferredX}, ...]
   const neighbors: lazyNeighbor[] = [];
-  const vimKeys = getMotionKeysForOffset(state.offset, codeSnippet, families);
-  const noCountKeys = getKeysThatTakeNoCount(families);
+  const { noCountKeys, usesRepeatFind } = keyData;
+  const vimKeys = getMotionKeysForOffset(
+    state.offset,
+    codeSnippet,
+    keyData.featuredMotionKeys
+  );
 
   // h, j , k, l, fa, fb, ...
   for (const key of vimKeys) {
@@ -276,9 +313,14 @@ function getLazyNeighbors(
       if (nextOffset < 0 || nextPreferredX < 0) return;
 
       const keySequence: string[] = [];
-      // this adds the key sequence + its multiple
-      if (idx !== 0) keySequence.push(String(idx + 1));
-      keySequence.push(key);
+      if (usesRepeatFind && isFindKey(key) && idx !== 0) {
+        // `3fn` is re-expressed as `fn;;` (same weight): the find, then idx repeats
+        keySequence.push(key, ...Array<string>(idx).fill(';'));
+      } else {
+        // this adds the key sequence + its multiple
+        if (idx !== 0) keySequence.push(String(idx + 1));
+        keySequence.push(key);
+      }
 
       const extraWeight = key.length - 1; // f/t/F/T include target char
       neighbors.push({
@@ -301,7 +343,7 @@ export function shortestVimSequenceLazy(
   startingPreferredX?: number,
   options: SolverOptions = {}
 ): [totalWeight: number, keySequence: string[]] {
-  const families = options.featuredFamilies ?? [];
+  const keyData = buildSolverKeyData(options.featuredFamilies ?? []);
   const startLine = getLineFromOffset(startingOffset, codeSnippet);
   const startLineRange =
     startLine >= 0 ? codeSnippet.lineOffsetRanges[startLine] : undefined;
@@ -344,7 +386,7 @@ export function shortestVimSequenceLazy(
     }
 
     //{to: (offset, relativeX}, weight, keySequence} for all added vim motions and multiples
-    const neighbors = getLazyNeighbors(currentState, codeSnippet, families);
+    const neighbors = getLazyNeighbors(currentState, codeSnippet, keyData);
     for (const neighbor of neighbors) {
       const neighborKey = encodeStateKey(neighbor.to);
       const candidateDistance = currentBest.distance + neighbor.weight;
@@ -392,7 +434,7 @@ function shortestVimSequenceLazyToAnyTarget(
   startingPreferredX?: number,
   options: SolverOptions = {}
 ): shortestAnyTargetResult | null {
-  const families = options.featuredFamilies ?? [];
+  const keyData = buildSolverKeyData(options.featuredFamilies ?? []);
   const uniqueTargets = new Set<number>(
     targetOffsets.filter(
       (offset) => offset >= 0 && offset < codeSnippet.code.length
@@ -450,7 +492,7 @@ function shortestVimSequenceLazyToAnyTarget(
       continue;
     }
 
-    const neighbors = getLazyNeighbors(currentState, codeSnippet, families);
+    const neighbors = getLazyNeighbors(currentState, codeSnippet, keyData);
     for (const neighbor of neighbors) {
       const neighborKey = encodeStateKey(neighbor.to);
       const candidateDistance = currentBest.distance + neighbor.weight;
@@ -579,8 +621,12 @@ function replaySequenceEndState(
   let offset = initialOffset;
   let preferredX = initialPreferredX;
   let pendingCount: number | null = null;
+  let lastFindToken: string | undefined;
 
-  for (const token of sequence) {
+  for (const rawToken of sequence) {
+    // `;` replays the last f/F find (the next match in the same direction)
+    const token = rawToken === ';' && lastFindToken ? lastFindToken : rawToken;
+    if (isFindKey(token)) lastFindToken = token;
     if (isCountToken(token)) {
       pendingCount = Number(token);
       continue;

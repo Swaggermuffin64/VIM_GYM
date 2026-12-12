@@ -4,6 +4,7 @@ import type {
   FeaturedKeyFamily,
   YankStrategy,
 } from '../types.js';
+import { getMaxLineCountWithoutOvershoot } from '../featuredKeys/featuredMotionResolvers.js';
 import {
   FEATURED_KEY_FAMILIES,
   getSolverMotionKeys,
@@ -300,7 +301,8 @@ export function getLazyNeighbors(
 
     const keyMaxFactor = Math.min(
       findMaxFactor(state.offset, key, codeSnippet, state.preferredX),
-      noCountKeys.has(key) ? 1 : Infinity
+      noCountKeys.has(key) ? 1 : Infinity,
+      getMaxLineCountWithoutOvershoot(state.offset, key, codeSnippet)
     );
     if (keyMaxFactor <= 0) continue;
     // [ {offset, relativeX}, ...] all possible resulting { offset, relativeX } for the multiples of the keys

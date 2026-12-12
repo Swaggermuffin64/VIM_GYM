@@ -186,6 +186,28 @@
       "keys": ["Y", "p"],
       "expectedCursor": 45,
       "expectedDoc": "int factorial(int n) {\n    if (n <= 1) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}"
+    },
+    {
+      "name": "plus on last line: goes to last character",
+      "doc": "ab\n  cd",
+      "startOffset": 3,
+      "keys": ["+"],
+      "expectedCursor": 6
+    },
+    {
+      "name": "minus on first line: goes to column 0",
+      "doc": "int factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}",
+      "startOffset": 5,
+      "keys": ["-"],
+      "expectedCursor": 0
+    },
+    {
+      "name": "3+ overshooting from a middle line (solver caps counts, so it never emits this)",
+      "doc": "ab\ncd\n  efg",
+      "startOffset": 0,
+      "keys": ["3", "+"],
+      "expectedCursor": 6,
+      "solverNeverEmits": true
     }
   ]
 }

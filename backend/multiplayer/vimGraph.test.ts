@@ -345,6 +345,36 @@ describe('shortestVimSequenceLazy with featured key families', () => {
     ).toEqual([4, ['4', '+']]);
   });
 
+  it('never counts + or - past the first or last line', () => {
+    const snippet: codeSnippet = {
+      code: 'ab\ncd\n  efg',
+      wordIndices: [],
+      curlyBraceIndices: [],
+      parenthesisIndices: [],
+      bracketIndices: [],
+      lineOffsetRanges: [
+        [0, 2],
+        [3, 5],
+        [6, 11],
+      ],
+    };
+    const options = { featuredFamilies: ['LINE_FIRST_CHAR' as const] };
+    // Last character of the last line; 3+ would overshoot from line 0.
+    const [, down] = shortestVimSequenceLazy(
+      snippet,
+      0,
+      10,
+      undefined,
+      options
+    );
+    // First character of the first line; 3- would overshoot from line 2.
+    const [, up] = shortestVimSequenceLazy(snippet, 10, 0, undefined, options);
+    for (const token of [...down, ...up]) {
+      const count = /^(\d+)[+-]$/.exec(token)?.[1];
+      if (count) expect(Number(count)).toBeLessThanOrEqual(2);
+    }
+  });
+
   it('G reaches the last line in one key', () => {
     expect(
       shortestVimSequenceLazy(factorialSnippet, 0, 98, undefined, {

@@ -90,6 +90,28 @@ function resolveLineFirstChar(
   return landOnFirstNonBlank(line + 1, codeSnippet);
 }
 
+/**
+ * Largest count the solver may put in front of `+` / `-` from `offset` without running
+ * past the first / last line. Counts that overshoot are never emitted because the editor
+ * and the chained single-key resolver disagree there: from a non-last line, the editor's
+ * `3+` overshoot lands on the last line's first character (moveByLines, codemirror-vim
+ * index.js ~L2415), whereas chaining single `+` ends on the last character. Within this
+ * cap the two agree. Returns 0 when the cursor is already on the edge line, and
+ * Infinity for keys that are not `+` / `-`.
+ */
+export function getMaxLineCountWithoutOvershoot(
+  offset: number,
+  key: string,
+  codeSnippet: codeSnippet
+): number {
+  if (key !== '+' && key !== '-') return Infinity;
+  if (!codeSnippet.lineOffsetRanges) return Infinity;
+  const { line } = toLineColumn(offset, codeSnippet);
+  if (line < 0) return 0;
+  const lastLine = codeSnippet.lineOffsetRanges.length - 1;
+  return key === '+' ? lastLine - line : line;
+}
+
 const MATCHABLE_BRACKETS: Record<
   string,
   { partner: string; forward: boolean }

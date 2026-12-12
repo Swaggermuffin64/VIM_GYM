@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { CODE_SNIPPIT_OBJECTS } from '../codeSnippets.js';
 import type { codeSnippet } from '../types.js';
-import { resolveFeaturedMotion } from './featuredMotionResolvers.js';
+import {
+  getMaxLineCountWithoutOvershoot,
+  resolveFeaturedMotion,
+} from './featuredMotionResolvers.js';
 
 interface ParityCase {
   name: string;
@@ -10,6 +13,8 @@ interface ParityCase {
   startOffset: number;
   keys: string[];
   expectedCursor: number;
+  /** Editor behaviour the solver deliberately never produces (see the cap on `+`/`-` counts). */
+  solverNeverEmits?: boolean;
 }
 
 const parityCases: ParityCase[] = JSON.parse(
@@ -90,6 +95,9 @@ describe('resolveFeaturedMotion parity with the real editor', () => {
     /^[1-9]$/.test(c.keys[0] ?? '') && /^[[\]]$/.test(c.keys[1] ?? '');
   const motionCases = parityCases.filter(
     (c) =>
+      // Overshooting `3+` is excluded: the solver caps +/- counts at the lines remaining
+      // (getMaxLineCountWithoutOvershoot) because chained `+` and the editor disagree there.
+      !c.solverNeverEmits &&
       !c.keys.some((k) => NON_MOTION_KEYS.has(k)) &&
       !isCountedEnclosingBracket(c)
   );
@@ -188,5 +196,35 @@ describe('resolveFeaturedMotion', () => {
   it('* on a word that occurs once lands on its own start', () => {
     const snippet = snippetFromCode('alpha beta');
     expect(resolveFeaturedMotion(7, '*', snippet, 7)).toEqual([6, 6]);
+  });
+});
+
+describe('getMaxLineCountWithoutOvershoot', () => {
+  const threeLines = snippetFromCode('ab\ncd\n  efg');
+
+  it('caps + at the lines remaining below the cursor', () => {
+    expect(getMaxLineCountWithoutOvershoot(0, '+', threeLines)).toBe(2);
+    expect(getMaxLineCountWithoutOvershoot(3, '+', threeLines)).toBe(1);
+    expect(getMaxLineCountWithoutOvershoot(6, '+', threeLines)).toBe(0);
+  });
+
+  it('caps - at the lines remaining above the cursor', () => {
+    expect(getMaxLineCountWithoutOvershoot(7, '-', threeLines)).toBe(2);
+    expect(getMaxLineCountWithoutOvershoot(0, '-', threeLines)).toBe(0);
+  });
+
+  it('does not limit other keys', () => {
+    expect(getMaxLineCountWithoutOvershoot(0, 'G', threeLines)).toBe(Infinity);
+  });
+
+  it('never lets the solver chain + past the last line', () => {
+    // From line 0 the largest allowed count is 2: it lands on line 2's first non-blank (8),
+    // exactly where the editor's 2+ lands, never on the overshoot position.
+    const max = getMaxLineCountWithoutOvershoot(0, '+', threeLines);
+    let offset = 0;
+    for (let i = 0; i < max; i++) {
+      offset = resolveFeaturedMotion(offset, '+', threeLines, 0)![0];
+    }
+    expect(offset).toBe(8);
   });
 });

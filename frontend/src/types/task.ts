@@ -11,7 +11,29 @@ export type DeleteStrategy =
   | 'INNER_PARENTHESIS' // di(
   | 'BRACKET' // da[
   | 'INNER_BRACKET' // di[
+  | 'TO_END_OF_LINE' // D (cursor to end of line)
   | 'RANDOM'; // arbitrary range
+
+/** A niche Vim key family a featured task teaches. Mirrors backend/types.ts. */
+export type FeaturedKeyFamily =
+  | 'LINE_FIRST_CHAR'
+  | 'MATCH_BRACKET'
+  | 'FILE_EDGES'
+  | 'SCREEN_LINES'
+  | 'ENCLOSING_BRACKET'
+  | 'REPEAT_FIND'
+  | 'WORD_SEARCH'
+  | 'DELETE_TO_EOL'
+  | 'PASTE_BEFORE'
+  | 'YANK_LINE';
+
+/** Hint shown to the player on a featured-key task. */
+export interface FeaturedKeyHint {
+  family: FeaturedKeyFamily;
+  keys: string[];
+  hint: string;
+  keystrokesSaved: number;
+}
 
 export interface Position {
   line: number; // 1-indexed
@@ -25,6 +47,10 @@ export interface PositionTask {
   codeSnippet: string;
   targetPosition: Position;
   targetOffset: number;
+  /** Cursor start offset; absent means 0. Featured navigate tasks set it. */
+  startOffset?: number;
+  /** Set on featured-key tasks: the niche key being taught and its hint. */
+  featuredKey?: FeaturedKeyHint;
   recommendedSequence?: string[];
   recommendedWeight?: number;
   contentHash?: string;
@@ -37,6 +63,7 @@ export interface DeleteTask {
   targetRange: { from: number; to: number };
   expectedResult: string;
   strategy: DeleteStrategy;
+  featuredKey?: FeaturedKeyHint;
   recommendedSequence?: string[];
   recommendedWeight?: number;
   contentHash?: string;
@@ -56,6 +83,9 @@ export interface YankPasteTask {
   yankedText: string;
   strategy: YankStrategy;
   linewise?: boolean;
+  /** 'before' means the task is solved by P (paste before the cursor). */
+  pasteMode?: 'before';
+  featuredKey?: FeaturedKeyHint;
   recommendedSequence?: string[];
   recommendedWeight?: number;
   contentHash?: string;

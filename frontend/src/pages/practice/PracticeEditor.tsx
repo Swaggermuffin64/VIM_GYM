@@ -43,7 +43,10 @@ import {
   setYankPasteConfirmed,
   setAllowedPasteResults,
 } from '../../extensions/readOnlyNavigation';
-import { loadTaskSnippet } from '../../extensions/taskSnippetLoader';
+import {
+  getTaskStartCursorOffset,
+  loadTaskSnippet,
+} from '../../extensions/taskSnippetLoader';
 import {
   VimRaceEditor,
   VimRaceEditorHandle,
@@ -1218,7 +1221,7 @@ export const RaceSessionPage: React.FC<RaceSessionPageProps> = ({
     lastRegisterValueRef.current = '';
     Vim.getRegisterController().unnamedRegister.clear();
 
-    loadTaskSnippet(view, task.codeSnippet);
+    loadTaskSnippet(view, task.codeSnippet, [], getTaskStartCursorOffset(task));
 
     // Reset search highlights between tasks so `/`, `*`, and `#`
     // don't carry visual state into the next snippet.

@@ -14,7 +14,12 @@ import {
   setDeleteMode,
   setAllowedDeleteRange,
 } from './readOnlyNavigation';
-import { loadTaskSnippet, taskUndoHistory } from './taskSnippetLoader';
+import {
+  getTaskStartCursorOffset,
+  loadTaskSnippet,
+  taskUndoHistory,
+} from './taskSnippetLoader';
+import type { Task } from '../types/task';
 
 /**
  * Minimal stand-in for an EditorView: holds the current state and applies
@@ -108,5 +113,54 @@ describe('loadTaskSnippet', () => {
     pressUndo(editor);
 
     expect(editor.state.doc.toString()).toBe('abc def');
+  });
+});
+
+describe('loadTaskSnippet cursor offset', () => {
+  it('places the cursor at the requested start offset', () => {
+    const editor = createTestEditor('old');
+    loadTaskSnippet(editor, 'abc def', [], 4);
+    expect(editor.state.selection.main.head).toBe(4);
+  });
+
+  it('defaults the cursor to 0 when no offset is given', () => {
+    const editor = createTestEditor('old');
+    editor.dispatch({ selection: { anchor: 2 } });
+    loadTaskSnippet(editor, 'abc def');
+    expect(editor.state.selection.main.head).toBe(0);
+  });
+});
+
+describe('getTaskStartCursorOffset', () => {
+  const navigateTask: Task = {
+    id: 'n',
+    type: 'navigate',
+    description: '',
+    codeSnippet: 'abc def ghi',
+    targetPosition: { line: 1, col: 10 },
+    targetOffset: 10,
+  };
+
+  it('returns startOffset for a navigate task that has one', () => {
+    expect(getTaskStartCursorOffset({ ...navigateTask, startOffset: 7 })).toBe(
+      7
+    );
+  });
+
+  it('returns 0 for a navigate task without startOffset', () => {
+    expect(getTaskStartCursorOffset(navigateTask)).toBe(0);
+  });
+
+  it('returns 0 for a delete task', () => {
+    const deleteTask: Task = {
+      id: 'd',
+      type: 'delete',
+      description: '',
+      codeSnippet: 'abc def',
+      targetRange: { from: 0, to: 3 },
+      expectedResult: ' def',
+      strategy: 'TO_END_OF_LINE',
+    };
+    expect(getTaskStartCursorOffset(deleteTask)).toBe(0);
   });
 });

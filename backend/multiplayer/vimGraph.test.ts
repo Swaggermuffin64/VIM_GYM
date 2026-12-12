@@ -535,3 +535,69 @@ describe('replaySequenceEndState with ; repeats', () => {
     );
   });
 });
+
+describe('Y and P in the yank/paste planner', () => {
+  const factorialSnippet = CODE_SNIPPIT_OBJECTS[0]!;
+  const [lineTwoFrom, lineTwoTo] = factorialSnippet.lineOffsetRanges[1]!;
+  const lineFourStart = factorialSnippet.lineOffsetRanges[3]![0];
+
+  it('YANK_LINE swaps yy for Y and saves exactly one keystroke', () => {
+    const plain = getRecommendedYankPasteSequence(
+      factorialSnippet,
+      'LINE',
+      lineTwoFrom,
+      lineTwoTo,
+      lineFourStart
+    );
+    const withY = getRecommendedYankPasteSequence(
+      factorialSnippet,
+      'LINE',
+      lineTwoFrom,
+      lineTwoTo,
+      lineFourStart,
+      0,
+      { featuredFamilies: ['YANK_LINE'] }
+    );
+    expect(withY!.recommendedSequence).toContain('Y');
+    expect(withY!.recommendedSequence.join('')).not.toContain('yy');
+    expect(withY!.recommendedWeight).toBe(plain!.recommendedWeight - 1);
+  });
+
+  it('pasteMode before at offset 0 needs P, and has no plan without PASTE_BEFORE', () => {
+    const [wordFrom, wordTo] = factorialSnippet.wordIndices[1]!;
+    const withP = getRecommendedYankPasteSequence(
+      factorialSnippet,
+      'WORD',
+      wordFrom,
+      wordTo,
+      0,
+      0,
+      { pasteMode: 'before', featuredFamilies: ['PASTE_BEFORE'] }
+    );
+    expect(withP!.recommendedSequence.at(-1)).toBe('P');
+    expect(
+      getRecommendedYankPasteSequence(
+        factorialSnippet,
+        'WORD',
+        wordFrom,
+        wordTo,
+        0,
+        0,
+        { pasteMode: 'before' }
+      )
+    ).toBeNull();
+  });
+
+  it('pasteMode before on the first line uses P for a linewise yank', () => {
+    const rec = getRecommendedYankPasteSequence(
+      factorialSnippet,
+      'LINE',
+      lineTwoFrom,
+      lineTwoTo,
+      0,
+      0,
+      { pasteMode: 'before', featuredFamilies: ['PASTE_BEFORE'] }
+    );
+    expect(rec!.recommendedSequence.at(-1)).toBe('P');
+  });
+});

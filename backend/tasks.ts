@@ -15,7 +15,11 @@ import {
   getRecommendedDeleteSequence,
   getRecommendedYankPasteSequence,
 } from './multiplayer/vimGraph.js';
-import { buildDeleteTask } from './taskBuilders.js';
+import {
+  buildDeleteTask,
+  characterwisePasteResults,
+  linewisePasteResults,
+} from './taskBuilders.js';
 /**
  * Remove empty lines from a code snippet
  */
@@ -356,14 +360,8 @@ export function generateYankPasteTask(): YankPasteTask {
           ]!;
         const yankedText = snippet.slice(yankFrom, yankTo);
         // p (after cursor) and P (before cursor)
-        const resultP =
-          snippet.slice(0, pasteOffset + 1) +
-          yankedText +
-          snippet.slice(pasteOffset + 1);
-        const resultShiftP =
-          snippet.slice(0, pasteOffset) +
-          yankedText +
-          snippet.slice(pasteOffset);
+        const { after: resultP, before: resultShiftP } =
+          characterwisePasteResults(snippet, pasteOffset, yankedText);
         return {
           yankFrom,
           yankTo,
@@ -395,38 +393,15 @@ export function generateYankPasteTask(): YankPasteTask {
         // pasteOffset = first char of the target line (user navigates here, presses p)
         const pasteOffset = pasteLine[0];
         const yankedText = snippet.slice(yankFrom, yankTo);
-        const pasteLineStart = pasteLine[0];
-        const pasteLineEnd = pasteLine[1]; // exclusive end = position of \n or doc end
-        const newlineAfterPasteLine = snippet[pasteLineEnd] === '\n';
 
         // 4 accepted results: linewise p/P × characterwise p/P
-        // 1. Linewise p (yy + p): new line below target line
-        let linewiseP: string;
-        if (newlineAfterPasteLine) {
-          linewiseP =
-            snippet.slice(0, pasteLineEnd + 1) +
-            yankedText +
-            '\n' +
-            snippet.slice(pasteLineEnd + 1);
-        } else {
-          linewiseP = snippet + '\n' + yankedText;
-        }
-        // 2. Linewise P (yy + P): new line above target line
-        const linewiseShiftP =
-          snippet.slice(0, pasteLineStart) +
-          yankedText +
-          '\n' +
-          snippet.slice(pasteLineStart);
-        // 3. Characterwise p (after pasteOffset)
-        const charP =
-          snippet.slice(0, pasteOffset + 1) +
-          yankedText +
-          snippet.slice(pasteOffset + 1);
-        // 4. Characterwise P (before pasteOffset)
-        const charShiftP =
-          snippet.slice(0, pasteOffset) +
-          yankedText +
-          snippet.slice(pasteOffset);
+        const { below: linewiseP, above: linewiseShiftP } =
+          linewisePasteResults(snippet, pasteLine, yankedText);
+        const { after: charP, before: charShiftP } = characterwisePasteResults(
+          snippet,
+          pasteOffset,
+          yankedText
+        );
 
         return {
           yankFrom,
@@ -463,14 +438,8 @@ export function generateYankPasteTask(): YankPasteTask {
             Math.floor(Math.random() * validPasteOffsets.length)
           ]!;
         // p (after cursor) and P (before cursor)
-        const resultP =
-          snippet.slice(0, pasteOffset + 1) +
-          yankedText +
-          snippet.slice(pasteOffset + 1);
-        const resultShiftP =
-          snippet.slice(0, pasteOffset) +
-          yankedText +
-          snippet.slice(pasteOffset);
+        const { after: resultP, before: resultShiftP } =
+          characterwisePasteResults(snippet, pasteOffset, yankedText);
         return {
           yankFrom,
           yankTo,

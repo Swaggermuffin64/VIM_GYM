@@ -1089,7 +1089,93 @@ export interface yankPasteRecommendation {
 }
 
 /**
- * Build a yank+paste plan: navigate to anchor → yank → navigate to paste → p.
+ * Solver options for yank+paste planning. `pasteMode: 'before'` means the paste must land
+ * immediately before the marker (characterwise) or on a new line above the marked line
+ * (linewise), so the plan may end in `P` (needs PASTE_BEFORE) or in `p` one step earlier.
+ */
+export type YankPasteSolverOptions = SolverOptions & { pasteMode?: 'before' };
+
+interface pasteLegCandidate {
+  sequence: string[];
+  weight: number;
+}
+
+/**
+ * Cheapest "navigate to the paste position, then paste" leg starting from `fromOffset`.
+ * Without `pasteMode` this is the classic "navigate to pasteOffset, then p". With
+ * `pasteMode: 'before'` it is the cheaper of "pasteOffset, then P" (only when
+ * PASTE_BEFORE is on) and "one position earlier, then p" (skipped when impossible, i.e.
+ * offset 0 or the first line). Linewise pastes accept any offset on the relevant line.
+ */
+function buildPasteLeg(
+  codeSnippet: codeSnippet,
+  fromOffset: number,
+  pasteOffset: number,
+  linewise: boolean,
+  options: YankPasteSolverOptions
+): pasteLegCandidate | null {
+  const fromPreferredX = getOffsetColumn(codeSnippet, fromOffset);
+  const navigateTo = (target: number): pasteLegCandidate | null => {
+    const [weight, sequence] = getShortestVimSequenceLazyMemoized(
+      codeSnippet,
+      fromOffset,
+      target,
+      fromPreferredX,
+      options
+    );
+    return weight < 0 ? null : { sequence, weight };
+  };
+  const navigateToAnyOnLine = (lineIndex: number): pasteLegCandidate | null => {
+    const range = codeSnippet.lineOffsetRanges[lineIndex];
+    if (!range) return null;
+    const targets: number[] = [];
+    for (let i = range[0]; i < range[1]; i++) targets.push(i);
+    const best = shortestVimSequenceLazyToAnyTarget(
+      codeSnippet,
+      fromOffset,
+      targets,
+      fromPreferredX,
+      options
+    );
+    return best ? { sequence: best.sequence, weight: best.weight } : null;
+  };
+  const withPasteKey = (
+    nav: pasteLegCandidate | null,
+    key: 'p' | 'P'
+  ): pasteLegCandidate | null =>
+    nav ? { sequence: [...nav.sequence, key], weight: nav.weight + 1 } : null;
+
+  if (options.pasteMode !== 'before') {
+    return withPasteKey(navigateTo(pasteOffset), 'p');
+  }
+
+  const candidates: pasteLegCandidate[] = [];
+  const canUseP = options.featuredFamilies?.includes('PASTE_BEFORE') ?? false;
+  if (linewise) {
+    const markedLine = getLineFromOffset(pasteOffset, codeSnippet);
+    if (canUseP) {
+      const leg = withPasteKey(navigateToAnyOnLine(markedLine), 'P');
+      if (leg) candidates.push(leg);
+    }
+    if (markedLine > 0) {
+      const leg = withPasteKey(navigateToAnyOnLine(markedLine - 1), 'p');
+      if (leg) candidates.push(leg);
+    }
+  } else {
+    if (canUseP) {
+      const leg = withPasteKey(navigateTo(pasteOffset), 'P');
+      if (leg) candidates.push(leg);
+    }
+    if (pasteOffset > 0) {
+      const leg = withPasteKey(navigateTo(pasteOffset - 1), 'p');
+      if (leg) candidates.push(leg);
+    }
+  }
+  return getBestCandidate(candidates);
+}
+
+/**
+ * Build a yank+paste plan: navigate to anchor → yank → navigate to paste → paste.
  * `cursorAfterYank` is where the cursor ends up after the yank action.
  */
 function buildYankPastePlan(
@@ -1100,7 +1186,7 @@ function buildYankPastePlan(
   yankActionKeys: string[],
   cursorAfterYank: number,
   pasteOffset: number,
-  options: SolverOptions
+  options: YankPasteSolverOptions
 ): deletePlanCandidate | null {
   const [navToYankWeight, navToYankSeq] = getShortestVimSequenceLazyMemoized(
     codeSnippet,
@@ -1113,19 +1199,18 @@ function buildYankPastePlan(
 
   const yankActionWeight = expandSequenceToKeystrokeCount(yankActionKeys);
 
-  const afterYankPreferredX = getOffsetColumn(codeSnippet, cursorAfterYank);
-  const [navToPasteWeight, navToPasteSeq] = getShortestVimSequenceLazyMemoized(
+  const pasteLeg = buildPasteLeg(
     codeSnippet,
     cursorAfterYank,
     pasteOffset,
-    afterYankPreferredX,
+    false,
     options
   );
-  if (navToPasteWeight < 0) return null;
+  if (!pasteLeg) return null;
 
   return {
-    sequence: [...navToYankSeq, ...yankActionKeys, ...navToPasteSeq, 'p'],
-    weight: navToYankWeight + yankActionWeight + navToPasteWeight + 1,
+    sequence: [...navToYankSeq, ...yankActionKeys, ...pasteLeg.sequence],
+    weight: navToYankWeight + yankActionWeight + pasteLeg.weight,
   };
 }
 
@@ -1140,7 +1225,7 @@ export function getRecommendedYankPasteSequence(
   yankTo: number,
   pasteOffset: number,
   startingOffset = 0,
-  options: SolverOptions = {}
+  options: YankPasteSolverOptions = {}
 ): yankPasteRecommendation | null {
   const startingPreferredX = getOffsetColumn(codeSnippet, startingOffset);
   const candidates: deletePlanCandidate[] = [];
@@ -1166,7 +1251,7 @@ export function getRecommendedYankPasteSequence(
   }
 
   if (strategy === 'LINE') {
-    // Navigate to any char on the yank line → yy → navigate to pasteOffset → p
+    // Navigate to any char on the yank line → yy (or Y) → navigate to paste → paste
     // After yy, cursor stays at the anchor position
     const lineIndex = getLineFromOffset(yankFrom, codeSnippet);
     const lineRange =
@@ -1183,20 +1268,28 @@ export function getRecommendedYankPasteSequence(
       );
       if (bestNav) {
         const anchorOffset = bestNav.targetOffset;
-        const afterYankPreferredX = getOffsetColumn(codeSnippet, anchorOffset);
-        const [navToPasteWeight, navToPasteSeq] =
-          getShortestVimSequenceLazyMemoized(
-            codeSnippet,
-            anchorOffset,
-            pasteOffset,
-            afterYankPreferredX,
-            options
-          );
-        if (navToPasteWeight >= 0) {
-          candidates.push({
-            sequence: [...bestNav.sequence, 'y', 'y', ...navToPasteSeq, 'p'],
-            weight: bestNav.weight + 2 + navToPasteWeight + 1,
-          });
+        const pasteLeg = buildPasteLeg(
+          codeSnippet,
+          anchorOffset,
+          pasteOffset,
+          true,
+          options
+        );
+        if (pasteLeg) {
+          const yankLineKeys: string[][] = [['y', 'y']];
+          if (options.featuredFamilies?.includes('YANK_LINE')) {
+            yankLineKeys.push(['Y']);
+          }
+          for (const yankKeys of yankLineKeys) {
+            candidates.push({
+              sequence: [
+                ...bestNav.sequence,
+                ...yankKeys,
+                ...pasteLeg.sequence,
+              ],
+              weight: bestNav.weight + yankKeys.length + pasteLeg.weight,
+            });
+          }
         }
       }
     }

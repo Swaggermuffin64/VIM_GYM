@@ -68,6 +68,7 @@ describe('tryGeneratePasteBeforeTask', () => {
     const firstLineTasks = tasks.filter(
       (task) => task.linewise && task.pasteOffset === 0
     );
+    expect(firstLineTasks.length).toBeGreaterThan(0);
     for (const task of firstLineTasks) {
       expect(task.expectedResults[0]!.startsWith(task.yankedText + '\n')).toBe(
         true

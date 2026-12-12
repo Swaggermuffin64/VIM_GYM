@@ -119,7 +119,10 @@ describe('checkPositionTask', () => {
     const task = generatePositionTask();
     expect(checkPositionTask(task, task.targetOffset)).toBe(true);
     expect(checkPositionTask(task, task.targetOffset + 1)).toBe(false);
-    expect(checkPositionTask(task, 0)).toBe(false);
+    // A generated target can legitimately sit at offset 0 (featured navigate tasks allow it).
+    if (task.targetOffset !== 0) {
+      expect(checkPositionTask(task, 0)).toBe(false);
+    }
   });
 });
 

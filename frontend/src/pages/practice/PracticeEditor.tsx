@@ -52,6 +52,7 @@ import {
   VimRaceEditorHandle,
   editorColors as colors,
 } from '../../components/VimRaceEditor';
+import { FeaturedKeyCallout } from '../../components/FeaturedKeyCallout';
 import { SessionCompleteSummary } from '../../components/SessionCompleteSummary';
 
 const API_BASE = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001';
@@ -112,6 +113,18 @@ const VIM_CHEATSHEET: Array<{
       { keys: '0 / $', description: 'Go to line start/end' },
       { keys: 'f<char> / t<char>', description: 'Find a char on this line' },
       { keys: 'gg / G', description: 'Go to top / bottom of file' },
+      {
+        keys: '+ / -',
+        description: 'First non-blank of next / previous line',
+      },
+      { keys: '%', description: 'Jump to matching bracket' },
+      { keys: 'H / M / L', description: 'Top / middle / bottom of screen' },
+      { keys: '[{ / ]}', description: 'Enclosing block start / end' },
+      { keys: '; / ,', description: 'Repeat last f/F forward / back' },
+      {
+        keys: '* / #',
+        description: 'Next / previous match of word under cursor',
+      },
       { keys: '<count><motion>', description: 'Repeat motion (ex: 3j, 2w)' },
     ],
   },
@@ -123,11 +136,18 @@ const VIM_CHEATSHEET: Array<{
         keys: 'dw / d<count>e',
         description: 'Delete word / multiple word-ends',
       },
-      { keys: 'd$', description: 'Delete to end of line' },
+      { keys: 'D', description: 'Delete to end of line' },
       { keys: 'd%', description: 'Delete matching pair block' },
       { keys: 'di( di{ di[', description: 'Delete inside (), {}, []' },
       { keys: 'da( da{ da[', description: 'Delete around (), {}, []' },
       { keys: 'v ... d', description: 'Visual select then delete range' },
+    ],
+  },
+  {
+    title: 'Yank / Paste',
+    items: [
+      { keys: 'Y', description: 'Yank line' },
+      { keys: 'P', description: 'Paste before' },
     ],
   },
 ];
@@ -1898,6 +1918,7 @@ export const RaceSessionPage: React.FC<RaceSessionPageProps> = ({
               <div style={styles.taskDescription}>
                 {currentTask?.description || 'Loading task...'}
               </div>
+              <FeaturedKeyCallout hint={currentTask?.featuredKey} />
               {isTaskComplete && (
                 <div style={styles.nextTaskHint}>Press Enter for next task</div>
               )}

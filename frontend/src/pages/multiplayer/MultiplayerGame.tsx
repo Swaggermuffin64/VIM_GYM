@@ -17,6 +17,7 @@ import {
 } from '../../utils/keyFormatting';
 import type { PlayerTaskAverages } from '../../utils/taskSummaries';
 import { useAuth } from '../../contexts/AuthContext';
+import { FeaturedKeyCallout } from '../../components/FeaturedKeyCallout';
 import { Lobby } from '../../components/Lobby';
 import { WaitingRoom } from '../../components/WaitingRoom';
 import { RaceCountdown } from '../../components/RaceCountdown';
@@ -1173,6 +1174,7 @@ const MultiplayerGame: React.FC = () => {
             <div style={styles.taskDescription}>
               {gameState.task.description}
             </div>
+            <FeaturedKeyCallout hint={gameState.task.featuredKey} />
             <div style={styles.taskProgressInlineRow}>
               <span>Tasks Completed</span>
               <span style={{ color: colors.primaryLight }}>

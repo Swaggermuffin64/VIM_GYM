@@ -976,6 +976,21 @@ export function getRecommendedDeleteSequence(
     if (candidate) candidates.push(candidate);
   }
 
+  if (usesBaselinePlans) {
+    // Without the featured `D`, the plain Vim way to clear to end of line is `d$`; it is a
+    // baseline plan so `D`'s keystroke savings are measured against `d$`, not against
+    // visual mode or counted `e`.
+    const deleteToEndCandidate = buildSingleAnchorDeletePlan(
+      codeSnippet,
+      startingOffset,
+      startingPreferredX,
+      from,
+      ['d', '$'],
+      options
+    );
+    if (deleteToEndCandidate) candidates.push(deleteToEndCandidate);
+  }
+
   if (strategy === 'WORD' || usesBaselinePlans) {
     // Single-character target ranges are reliably handled by x.
     if (to === from + 1) {

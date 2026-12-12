@@ -136,7 +136,7 @@ const VIM_CHEATSHEET: Array<{
         keys: 'dw / d<count>e',
         description: 'Delete word / multiple word-ends',
       },
-      { keys: 'D', description: 'Delete to end of line' },
+      { keys: 'D / d$', description: 'Delete to end of line' },
       { keys: 'd%', description: 'Delete matching pair block' },
       { keys: 'di( di{ di[', description: 'Delete inside (), {}, []' },
       { keys: 'da( da{ da[', description: 'Delete around (), {}, []' },

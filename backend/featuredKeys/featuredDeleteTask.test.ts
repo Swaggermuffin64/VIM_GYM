@@ -48,7 +48,7 @@ describe('getRecommendedDeleteSequence TO_END_OF_LINE', () => {
     expect(rec?.recommendedWeight).toBe(4);
   });
 
-  it('falls back to visual and counted-e plans without the family (weight 6)', () => {
+  it('falls back to the d$ plan without the family (weight 5)', () => {
     const rec = getRecommendedDeleteSequence(
       FACTORIAL,
       'TO_END_OF_LINE',
@@ -56,7 +56,23 @@ describe('getRecommendedDeleteSequence TO_END_OF_LINE', () => {
       58
     );
     expect(rec?.recommendedSequence).not.toContain('D');
-    expect(rec?.recommendedWeight).toBe(6);
+    expect(rec?.recommendedSequence.slice(-2)).toEqual(['d', '$']);
+    expect(rec?.recommendedWeight).toBe(5);
+  });
+
+  it('measures D savings against the d$ baseline', () => {
+    const task = tryGenerateDeleteToEndOfLineTask(FACTORIAL, mulberry32(1));
+    expect(task).not.toBeNull();
+    const baseline = getRecommendedDeleteSequence(
+      FACTORIAL,
+      'TO_END_OF_LINE',
+      task!.targetRange.from,
+      task!.targetRange.to
+    );
+    expect(baseline!.recommendedWeight - task!.recommendedWeight!).toBe(
+      task!.featuredKey!.keystrokesSaved
+    );
+    expect(task!.featuredKey!.keystrokesSaved).toBeGreaterThanOrEqual(1);
   });
 });
 

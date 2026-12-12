@@ -15,6 +15,7 @@ import {
   getRecommendedDeleteSequence,
   getRecommendedYankPasteSequence,
 } from './multiplayer/vimGraph.js';
+import { buildDeleteTask } from './taskBuilders.js';
 /**
  * Remove empty lines from a code snippet
  */
@@ -300,10 +301,6 @@ export function generateDeleteTask(): DeleteTask {
   const chosen = strategies[Math.floor(Math.random() * strategies.length)]!;
   const [from, to] = chosen.execute();
 
-  const prefix = snippet.slice(0, from);
-  const suffix = snippet.slice(to);
-  const originalMiddle = snippet.slice(from, to);
-  const expectedResult = prefix + suffix;
   const deleteRecommendation = getRecommendedDeleteSequence(
     snippetData,
     chosen.name,
@@ -314,24 +311,7 @@ export function generateDeleteTask(): DeleteTask {
   console.log(
     `[DELETE] Strategy: ${chosen.name} | latency: ${generationLatencyMs}ms`
   );
-  return {
-    id: randomUUID(),
-    type: 'delete',
-    description: 'Delete the highlighted section exactly',
-    codeSnippet: snippet,
-    targetRange: { from, to },
-    expectedResult,
-    prefix,
-    suffix,
-    originalMiddle,
-    strategy: chosen.name,
-    ...(deleteRecommendation
-      ? {
-          recommendedSequence: deleteRecommendation.recommendedSequence,
-          recommendedWeight: deleteRecommendation.recommendedWeight,
-        }
-      : {}),
-  };
+  return buildDeleteTask(snippet, from, to, chosen.name, deleteRecommendation);
 }
 
 type YankStrategyExecutor = () => {

@@ -949,8 +949,27 @@ export function getRecommendedDeleteSequence(
   const startingPreferredX = getOffsetColumn(codeSnippet, startingOffset);
   const inclusiveEnd = Math.max(from, to - 1);
   const candidates: deletePlanCandidate[] = [];
+  const featuredFamilies = options.featuredFamilies ?? [];
+  // `D` is offered only when its family is on; otherwise a to-end-of-line delete is solved
+  // like any other range, with the visual and counted-`e` plans.
+  const usesDeleteToEndOfLine =
+    strategy === 'TO_END_OF_LINE' && featuredFamilies.includes('DELETE_TO_EOL');
+  const usesBaselinePlans =
+    strategy === 'TO_END_OF_LINE' && !usesDeleteToEndOfLine;
 
-  if (strategy === 'WORD') {
+  if (usesDeleteToEndOfLine) {
+    const candidate = buildSingleAnchorDeletePlan(
+      codeSnippet,
+      startingOffset,
+      startingPreferredX,
+      from,
+      ['D'],
+      options
+    );
+    if (candidate) candidates.push(candidate);
+  }
+
+  if (strategy === 'WORD' || usesBaselinePlans) {
     // Single-character target ranges are reliably handled by x.
     if (to === from + 1) {
       const xCandidate = buildSingleAnchorDeletePlan(
@@ -1029,7 +1048,7 @@ export function getRecommendedDeleteSequence(
     if (candidate) candidates.push(candidate);
   }
 
-  if (strategy === 'RANDOM') {
+  if (strategy === 'RANDOM' || usesBaselinePlans) {
     const aToB = buildVisualDeletePlan(
       codeSnippet,
       startingOffset,

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { codeSnippet } from '../types.js';
-import { getLineFromOffset, resolveKeyOffset } from './graphInfra.js';
+import { CODE_SNIPPIT_OBJECTS } from '../codeSnippets.js';
+import {
+  findMaxFactor,
+  getLineFromOffset,
+  resolveKeyOffset,
+} from './graphInfra.js';
 
 const WANTED_EOL = Number.MAX_SAFE_INTEGER;
 
@@ -58,5 +63,19 @@ describe('resolveKeyOffset', () => {
       4,
       WANTED_EOL,
     ]);
+  });
+});
+
+describe('findMaxFactor with cyclic motions', () => {
+  it('stops % from bouncing between a bracket pair forever', () => {
+    const factorialSnippet = CODE_SNIPPIT_OBJECTS[0]!;
+    // 0 -> 19 (first ')'), 19 -> 13 ('('), then 13 -> 19 is already visited.
+    expect(findMaxFactor(0, '%', factorialSnippet, 0)).toBe(2);
+  });
+
+  it('stops * from wrapping around the document forever', () => {
+    const snippet = CODE_SNIPPIT_OBJECTS[3]!;
+    const factor = findMaxFactor(0, '*', snippet, 0);
+    expect(factor).toBeGreaterThanOrEqual(0);
   });
 });

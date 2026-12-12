@@ -1,4 +1,5 @@
 import type { codeSnippet, IntTuple } from '../types.js';
+import { resolveFeaturedMotion } from '../featuredKeys/featuredMotionResolvers.js';
 
 const WANTED_EOL_RELATIVE_X = Number.MAX_SAFE_INTEGER;
 //return zero indexed line for any offset
@@ -27,6 +28,13 @@ export function resolveKeyOffset(
   codeSnippet: codeSnippet,
   savedRelativeX: number
 ): IntTuple {
+  const featuredResult = resolveFeaturedMotion(
+    offset,
+    key,
+    codeSnippet,
+    savedRelativeX
+  );
+  if (featuredResult) return featuredResult;
   const lineOffsetRanges = codeSnippet.lineOffsetRanges;
   if (!lineOffsetRanges) return [offset, savedRelativeX];
   const lineStartOffsets =
@@ -276,6 +284,8 @@ export function findMaxFactor(
   let i = 0;
   let prevOffset = initialOffset;
   let prevRelativeX = startingRelativeX;
+  // Cyclic motions (% bouncing between brackets, * wrapping) revisit offsets forever.
+  const visitedOffsets = new Set<number>([initialOffset]);
   while (i < codeSnippet.code.length + 1) {
     const [currOffset, currRelativeX] = resolveKeyOffset(
       prevOffset,
@@ -283,7 +293,8 @@ export function findMaxFactor(
       codeSnippet,
       prevRelativeX
     );
-    if (currOffset === prevOffset) return i;
+    if (currOffset === prevOffset || visitedOffsets.has(currOffset)) return i;
+    visitedOffsets.add(currOffset);
     prevOffset = currOffset;
     prevRelativeX = currRelativeX;
     i++;

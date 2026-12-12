@@ -12,6 +12,7 @@ import {
   findInnerTextObjectPairAtCursor,
   getLazyNeighbors,
   buildSolverKeyData,
+  replaySequenceEndState,
 } from './vimGraph.js';
 import parityCases from '../featuredKeys/featuredMotionParityCases.json' with { type: 'json' };
 import { resolveKeyOffset } from './graphInfra.js';
@@ -467,7 +468,9 @@ describe('REPEAT_FIND re-expresses counted finds as ; repeats', () => {
     const bubbleSortSnippet = CODE_SNIPPIT_OBJECTS[3]!;
     const parityCase = parityCases.cases.find(
       (candidate) => candidate.name === 'fn;; repeats find twice'
-    )!;
+    );
+    expect(parityCase).toBeDefined();
+    if (!parityCase) return;
     expect(parityCase.doc).toBe(bubbleSortSnippet.code);
     const neighbors = getLazyNeighbors(
       { offset: parityCase.startOffset, preferredX: parityCase.startOffset },
@@ -505,5 +508,30 @@ describe('featured families reach delete and yank planners', () => {
     expect(featured!.recommendedSequence).toContain('G');
     expect(featured!.recommendedWeight).toBeLessThan(plain!.recommendedWeight);
     expect(plain!.recommendedSequence).not.toContain('G');
+  });
+});
+
+describe('replaySequenceEndState with ; repeats', () => {
+  const snippet = snippetWithFiveSpacedNs();
+
+  it('fn ; ; ends where 3fn ends', () => {
+    const repeated = replaySequenceEndState(snippet, 0, 0, ['fn', ';', ';']);
+    const counted = replaySequenceEndState(snippet, 0, 0, ['3', 'fn']);
+    expect(repeated.offset).toBe(24);
+    expect(repeated.offset).toBe(counted.offset);
+  });
+
+  it('; after Fn keeps going backward', () => {
+    // from the last n (32): Fn -> 24, ; -> 16
+    expect(replaySequenceEndState(snippet, 32, 32, ['Fn', ';']).offset).toBe(
+      16
+    );
+  });
+
+  it('; after an intervening non-find motion still replays the last find', () => {
+    // fn -> 8, l -> 9, ; -> next n after 9 is 16
+    expect(replaySequenceEndState(snippet, 0, 0, ['fn', 'l', ';']).offset).toBe(
+      16
+    );
   });
 });

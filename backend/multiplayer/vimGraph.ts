@@ -100,6 +100,7 @@ function getKeysThatTakeNoCount(
  * Key data that depends only on which featured families are on, so each solve builds it
  * once up front instead of recomputing it on every Dijkstra pop.
  */
+/** @internal test seam */
 export interface SolverKeyData {
   /** Niche motion keys (e.g. `+`, `G`) added to every line's motion keys. */
   featuredMotionKeys: string[];
@@ -110,6 +111,7 @@ export interface SolverKeyData {
 }
 
 /** Builds the SolverKeyData for a solve from its enabled featured families. */
+/** @internal test seam */
 export function buildSolverKeyData(
   families: readonly FeaturedKeyFamily[]
 ): SolverKeyData {
@@ -162,6 +164,7 @@ function getMotionKeysForOffset(
 }
 
 // START LAZY DIJKSTRA CREATION
+/** @internal test seam */
 export interface vimCursorState {
   offset: number;
   preferredX: number;
@@ -267,6 +270,7 @@ function decodeStateKey(key: string): vimCursorState {
   };
 }
 
+/** @internal test seam */
 export interface lazyNeighbor {
   to: vimCursorState;
   weight: number;
@@ -275,6 +279,7 @@ export interface lazyNeighbor {
 
 // For an offset, and for all possible vim keys and their multiples
 // From that offset, record all possible resulting offset, weight and keySequence
+/** @internal test seam */
 export function getLazyNeighbors(
   state: vimCursorState,
   codeSnippet: codeSnippet,
@@ -612,7 +617,13 @@ function expandSequenceToKeystrokeCount(sequence: string[]): number {
   return sequence.reduce((sum, token) => sum + token.length, 0);
 }
 
-function replaySequenceEndState(
+/**
+ * Replays a solver key sequence (counts, motions and `;` repeats) from a starting cursor
+ * and returns where it ends. Used by the delete/yank planners to find the cursor after
+ * navigation. `;` replays the last f/F find, even across other motions, like Vim.
+ * @internal test seam
+ */
+export function replaySequenceEndState(
   codeSnippet: codeSnippet,
   initialOffset: number,
   initialPreferredX: number,

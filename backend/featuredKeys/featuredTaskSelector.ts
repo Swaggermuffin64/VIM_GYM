@@ -1,4 +1,9 @@
-import type { codeSnippet, Task, TaskType } from '../types.js';
+import type {
+  codeSnippet,
+  FeaturedKeyFamily,
+  Task,
+  TaskType,
+} from '../types.js';
 import { getFamiliesForTaskType } from './featuredKeyFamilies.js';
 import {
   getFeaturedTargetCandidates,
@@ -15,6 +20,17 @@ export {
   FEATURED_TASK_PROBABILITY,
   MAX_FEATURED_GENERATION_ATTEMPTS,
 } from './featuredTaskConfig.js';
+
+/**
+ * Families the selector never rolls. REPEAT_FIND (`;` / `,`) targets almost never
+ * generate (~1/30 attempts succeed) because f/t alone usually reaches the neighbours it
+ * would repeat to, so rolling it silently cut the featured rate. Its generator and tests
+ * stay; re-enable by removing it here once the target picker chooses spots where f/t
+ * alone cannot reach neighbouring matches.
+ */
+const FAMILIES_EXCLUDED_FROM_SELECTION: readonly FeaturedKeyFamily[] = [
+  'REPEAT_FIND',
+];
 
 /** Picks one element uniformly using the injected random source. */
 function pickUniformly<T>(items: T[], random: () => number): T | undefined {
@@ -36,7 +52,9 @@ export function maybeGenerateFeaturedTask(
 ): Task | null {
   if (random() >= FEATURED_TASK_PROBABILITY) return null;
 
-  let families = getFamiliesForTaskType(taskType);
+  let families = getFamiliesForTaskType(taskType).filter(
+    (family) => !FAMILIES_EXCLUDED_FROM_SELECTION.includes(family)
+  );
   if (taskType === 'navigate') {
     families = families.filter(
       (family) => getFeaturedTargetCandidates(family, snippetData).length > 0

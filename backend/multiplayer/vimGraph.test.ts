@@ -819,3 +819,34 @@ describe('Y and P in the yank/paste planner', () => {
     expect(rec!.recommendedSequence.at(-1)).toBe('P');
   });
 });
+
+describe('getRecommendedYankPasteSequence — line paste', () => {
+  // Regression: a yanked line pastes below the cursor's line whatever its column, but
+  // the plan used to steer to the marked first character too (`2k Y 0 4k p`).
+  const threeLines: codeSnippet = {
+    code: 'aaaa\nbbbb\ncccc',
+    wordIndices: [],
+    curlyBraceIndices: [],
+    parenthesisIndices: [],
+    bracketIndices: [],
+    lineOffsetRanges: [
+      [0, 4],
+      [5, 9],
+      [10, 14],
+    ],
+  };
+
+  it('pastes from any column of the line, with no 0 to reach its start', () => {
+    // Cursor at column 2 of the middle line; yank it and paste below the first line.
+    const plan = getRecommendedYankPasteSequence(
+      threeLines,
+      'LINE',
+      5,
+      9,
+      0,
+      7
+    );
+    expect(plan?.recommendedSequence).toEqual(['y', 'y', 'k', 'p']);
+    expect(plan?.recommendedWeight).toBe(4);
+  });
+});

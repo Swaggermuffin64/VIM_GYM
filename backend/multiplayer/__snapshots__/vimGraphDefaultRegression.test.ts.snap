@@ -133,11 +133,9 @@ exports[`default solver output (no featured families) > matches the recorded nav
         "recommendedSequence": [
           "y",
           "y",
-          "2",
-          "fn",
           "p",
         ],
-        "recommendedWeight": 6,
+        "recommendedWeight": 3,
       },
       {
         "recommendedSequence": [
@@ -268,10 +266,9 @@ exports[`default solver output (no featured families) > matches the recorded nav
         "recommendedSequence": [
           "y",
           "y",
-          "t,",
           "p",
         ],
-        "recommendedWeight": 5,
+        "recommendedWeight": 3,
       },
       {
         "recommendedSequence": [
@@ -599,10 +596,9 @@ exports[`default solver output (no featured families) > matches the recorded nav
         "recommendedSequence": [
           "y",
           "y",
-          "fc",
           "p",
         ],
-        "recommendedWeight": 5,
+        "recommendedWeight": 3,
       },
       {
         "recommendedSequence": [
@@ -849,10 +845,9 @@ exports[`default solver output (no featured families) > matches the recorded nav
         "recommendedSequence": [
           "y",
           "y",
-          "ft",
           "p",
         ],
-        "recommendedWeight": 5,
+        "recommendedWeight": 3,
       },
       {
         "recommendedSequence": [
@@ -1180,10 +1175,9 @@ exports[`default solver output (no featured families) > matches the recorded nav
         "recommendedSequence": [
           "y",
           "y",
-          "fv",
           "p",
         ],
-        "recommendedWeight": 5,
+        "recommendedWeight": 3,
       },
       {
         "recommendedSequence": [
@@ -1472,10 +1466,9 @@ exports[`default solver output (no featured families) > matches the recorded nav
         "recommendedSequence": [
           "y",
           "y",
-          "te",
           "p",
         ],
-        "recommendedWeight": 5,
+        "recommendedWeight": 3,
       },
       {
         "recommendedSequence": [
@@ -1756,10 +1749,9 @@ exports[`default solver output (no featured families) > matches the recorded nav
         "recommendedSequence": [
           "y",
           "y",
-          "fe",
           "p",
         ],
-        "recommendedWeight": 5,
+        "recommendedWeight": 3,
       },
       {
         "recommendedSequence": [
@@ -2160,10 +2152,9 @@ exports[`default solver output (no featured families) > matches the recorded nav
         "recommendedSequence": [
           "y",
           "y",
-          "td",
           "p",
         ],
-        "recommendedWeight": 5,
+        "recommendedWeight": 3,
       },
       {
         "recommendedSequence": [
@@ -2729,10 +2720,9 @@ exports[`default solver output (no featured families) > matches the recorded nav
         "recommendedSequence": [
           "y",
           "y",
-          "f6",
           "p",
         ],
-        "recommendedWeight": 5,
+        "recommendedWeight": 3,
       },
       {
         "recommendedSequence": [
@@ -3086,10 +3076,9 @@ exports[`default solver output (no featured families) > matches the recorded nav
         "recommendedSequence": [
           "y",
           "y",
-          "fo",
           "p",
         ],
-        "recommendedWeight": 5,
+        "recommendedWeight": 3,
       },
       {
         "recommendedSequence": [
@@ -3409,10 +3398,9 @@ exports[`default solver output (no featured families) > matches the recorded nav
         "recommendedSequence": [
           "y",
           "y",
-          "fn",
           "p",
         ],
-        "recommendedWeight": 5,
+        "recommendedWeight": 3,
       },
       {
         "recommendedSequence": [
@@ -3766,10 +3754,9 @@ exports[`default solver output (no featured families) > matches the recorded nav
         "recommendedSequence": [
           "y",
           "y",
-          "fm",
           "p",
         ],
-        "recommendedWeight": 5,
+        "recommendedWeight": 3,
       },
       {
         "recommendedSequence": [
@@ -3983,10 +3970,9 @@ exports[`default solver output (no featured families) > matches the recorded nav
         "recommendedSequence": [
           "y",
           "y",
-          "fm",
           "p",
         ],
-        "recommendedWeight": 5,
+        "recommendedWeight": 3,
       },
       {
         "recommendedSequence": [
@@ -4429,10 +4415,9 @@ exports[`default solver output (no featured families) > matches the recorded nav
         "recommendedSequence": [
           "y",
           "y",
-          "fr",
           "p",
         ],
-        "recommendedWeight": 5,
+        "recommendedWeight": 3,
       },
       {
         "recommendedSequence": [

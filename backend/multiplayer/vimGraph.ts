@@ -1165,7 +1165,12 @@ function buildPasteLeg(
     nav ? { sequence: [...nav.sequence, key], weight: nav.weight + 1 } : null;
 
   if (options.pasteMode !== 'before') {
-    return withPasteKey(navigateTo(pasteOffset), 'p');
+    // A yanked line pastes below the cursor's line from any column, so any character
+    // on the marked line will do; a characterwise paste needs the exact character.
+    const nav = linewise
+      ? navigateToAnyOnLine(getLineFromOffset(pasteOffset, codeSnippet))
+      : navigateTo(pasteOffset);
+    return withPasteKey(nav, 'p');
   }
 
   const candidates: pasteLegCandidate[] = [];

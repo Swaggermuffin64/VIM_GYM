@@ -13,6 +13,7 @@
  * leaderboard follows below. Extracted from App.tsx so that file is just the
  * router.
  */
+import { preloadPracticeSession } from './practice/LazyPracticeSession';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -32,7 +33,7 @@ import { StructuredData } from '../seo/StructuredData';
 
 /** Warms the lazy route chunk so the first click does not wait on a download. */
 const PREFETCH: Record<string, () => Promise<unknown>> = {
-  '/practice': () => import('./practice/PracticeEditor'),
+  '/practice': preloadPracticeSession,
   '/multiplayer?mode=quick': () => import('./multiplayer/MultiplayerGame'),
   '/multiplayer?mode=private': () => import('./multiplayer/MultiplayerGame'),
 };

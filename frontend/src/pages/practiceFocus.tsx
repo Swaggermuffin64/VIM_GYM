@@ -1,8 +1,8 @@
 import { useAuth } from '../contexts/AuthContext';
 import { AuthGuard } from '../components/AuthGuard';
 import { BrandedLoading } from '../components/BrandedLoading';
-import type { FocusedKeyRoute } from '../practice/focusedKeyRoutes';
-import { FocusedKeyPracticeLayout } from './practice/FocusedKeyPracticeLayout';
+import type { PracticeFocusRoute } from '../practice/practiceFocusRoutes';
+import { PracticeFocusLayout } from './practice/PracticeFocusLayout';
 
 /**
  * Route component for a focused key practice page (`/practice/<key>`).
@@ -11,13 +11,13 @@ import { FocusedKeyPracticeLayout } from './practice/FocusedKeyPracticeLayout';
  * the visitor to sign in. AuthGuard wraps only the signed-in branch, for the
  * onboarding redirect.
  */
-export default function FocusedKeyPracticePage({
+export default function PracticeFocusPage({
   route,
 }: {
-  route: FocusedKeyRoute;
+  route: PracticeFocusRoute;
 }) {
   const { session, loading } = useAuth();
   if (loading) return <BrandedLoading />;
-  const page = <FocusedKeyPracticeLayout route={route} />;
+  const page = <PracticeFocusLayout route={route} />;
   return session ? <AuthGuard>{page}</AuthGuard> : page;
 }

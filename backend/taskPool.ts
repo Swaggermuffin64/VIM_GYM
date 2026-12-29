@@ -10,6 +10,10 @@ import {
   generatePositionTasks,
   generateYankPasteTasks,
 } from './tasks.js';
+import {
+  generateStrategyFocusTasks,
+  type PracticeStrategyFocus,
+} from './practiceStrategyFocus.js';
 import { generateFeaturedTaskBatch } from './featuredKeys/featuredTaskBatch.js';
 import { getFamiliesInRegularPlay } from './featuredKeys/featuredTaskSelector.js';
 import {
@@ -252,6 +256,24 @@ export function pickFeaturedPracticeTasks(
     };
   }
   return featuredPracticePools.pick(family);
+}
+
+/**
+ * One strategy focus practice session (e.g. delete around brackets). These tasks are
+ * cheap, so they are generated per request: on a worker in pregenerated mode, so a
+ * busy server's event loop never waits on them, and in-process in on-demand mode.
+ */
+export async function pickStrategyFocusTasks(
+  focus: PracticeStrategyFocus
+): Promise<Task[]> {
+  const tasks =
+    TASK_POOL_MODE === 'on-demand'
+      ? generateStrategyFocusTasks(focus, FOCUSED_SESSION_TASK_COUNT)
+      : ((await getWorkerPool().run(
+          { focus, count: FOCUSED_SESSION_TASK_COUNT },
+          { name: 'generateStrategyFocusSession' }
+        )) as Task[]);
+  return attachContentHashes(tasks);
 }
 
 let featuredPoolsFilledPromise: Promise<void> = Promise.resolve();

@@ -69,6 +69,7 @@ import { getPlayerStats } from './db/playerStats.js';
 import { playerStatsToWire } from './routes/profileWire.js';
 import { registerPlayerRoutes } from './routes/players.js';
 import { createPracticeGameSession } from './practiceSession.js';
+import { registerStrategyPracticeRoutes } from './routes/strategyPractice.js';
 import { registerFeaturedPracticeRoutes } from './routes/featuredPractice.js';
 import {
   registerFeaturedLabRoutes,
@@ -873,6 +874,7 @@ await fastify.register(registerPlayerRoutes);
 
 // Focused key practice: sessions that drill one featured key (public)
 await fastify.register(registerFeaturedPracticeRoutes);
+await fastify.register(registerStrategyPracticeRoutes);
 
 // Featured-key lab: try each featured key family's tasks by hand (dev only)
 if (shouldServeFeaturedLab(process.env.NODE_ENV)) {

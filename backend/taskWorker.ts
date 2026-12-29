@@ -6,7 +6,11 @@ import {
   generateRaceTaskBatches as _generateRaceTaskBatches,
 } from './tasks.js';
 import { generateFeaturedTaskBatch } from './featuredKeys/featuredTaskBatch.js';
-import type { FeaturedKeyFamily } from './types.js';
+import type { FeaturedKeyFamily, Task } from './types.js';
+import {
+  generateStrategyFocusTasks,
+  type PracticeStrategyFocus,
+} from './practiceStrategyFocus.js';
 
 // Piscina calls these by name via pool.run(data, { name: '...' })
 export function generatePositionTask(): ReturnType<
@@ -37,6 +41,14 @@ export function generateRaceTaskBatches(
   tasksPerType: number
 ): ReturnType<typeof _generateRaceTaskBatches> {
   return _generateRaceTaskBatches(tasksPerType);
+}
+
+/** Generates one strategy focus practice session (practiceStrategyFocus.ts). */
+export function generateStrategyFocusSession(args: {
+  focus: PracticeStrategyFocus;
+  count: number;
+}): Task[] {
+  return generateStrategyFocusTasks(args.focus, args.count);
 }
 
 /** Generates up to `count` tasks teaching `family`; fills focused practice pools. */

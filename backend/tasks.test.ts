@@ -244,3 +244,43 @@ describe('task start positions', () => {
     );
   });
 });
+
+// Strategy focus (practice "Delete around brackets" etc.): the generator must only use
+// the strategies it is given, and never swap in a featured-key task.
+describe('generating with a restricted set of strategies', () => {
+  /** Tries `attempts` generations, skipping snippets that offer none of the strategies. */
+  function generateMany<T>(generate: () => T, attempts = 40): T[] {
+    const tasks: T[] = [];
+    for (let i = 0; i < attempts; i++) {
+      try {
+        tasks.push(generate());
+      } catch {
+        // This snippet has no pair of the wanted kind; the caller picks another.
+      }
+    }
+    return tasks;
+  }
+
+  it('deletes only with the given strategies', () => {
+    const around = ['PARENTHESIS', 'CURLY_BRACE', 'BRACKET'] as const;
+    const tasks = generateMany(() =>
+      generateDeleteTask(Math.random, { strategies: around })
+    );
+    expect(tasks.length).toBeGreaterThan(10);
+    for (const task of tasks) {
+      expect(around).toContain(task.strategy);
+      expect(task.featuredKey).toBeUndefined();
+    }
+  });
+
+  it('yanks only with the given strategies', () => {
+    const tasks = generateMany(() =>
+      generateYankPasteTask(Math.random, { strategies: ['BRACKET'] })
+    );
+    expect(tasks.length).toBeGreaterThan(10);
+    for (const task of tasks) {
+      expect(task.strategy).toBe('BRACKET');
+      expect(task.featuredKey).toBeUndefined();
+    }
+  });
+});

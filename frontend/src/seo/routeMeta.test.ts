@@ -7,7 +7,7 @@ import {
   canonicalUrl,
   isHeadOnlyRoute,
 } from './routeMeta';
-import { FOCUSED_KEY_ROUTES } from '../practice/focusedKeyRoutes';
+import { PRACTICE_FOCUS_ROUTES } from '../practice/practiceFocusRoutes';
 
 describe('ROUTE_META', () => {
   it('covers exactly the public routes', () => {
@@ -19,7 +19,7 @@ describe('ROUTE_META', () => {
       '/daily',
       '/privacy',
       '/terms',
-      ...FOCUSED_KEY_ROUTES.map((route) => route.path),
+      ...PRACTICE_FOCUS_ROUTES.map((route) => route.path),
     ]);
     expect(Object.keys(ROUTE_META).sort()).toEqual([...PUBLIC_ROUTES].sort());
   });
@@ -89,7 +89,7 @@ describe('ROUTE_META', () => {
 });
 
 describe('focused key practice routes', () => {
-  it.each(FOCUSED_KEY_ROUTES.map((route) => route.path))(
+  it.each(PRACTICE_FOCUS_ROUTES.map((route) => route.path))(
     '%s is public and prerendered with a body',
     (path) => {
       expect(PUBLIC_ROUTES).toContain(path);
@@ -98,7 +98,7 @@ describe('focused key practice routes', () => {
   );
 
   it('ranks below /practice in the sitemap', () => {
-    for (const route of FOCUSED_KEY_ROUTES) {
+    for (const route of PRACTICE_FOCUS_ROUTES) {
       expect(ROUTE_META[route.path].priority).toBeLessThan(
         ROUTE_META['/practice'].priority
       );
@@ -106,7 +106,7 @@ describe('focused key practice routes', () => {
   });
 
   it('uses the catalog title and description', () => {
-    for (const route of FOCUSED_KEY_ROUTES) {
+    for (const route of PRACTICE_FOCUS_ROUTES) {
       expect(ROUTE_META[route.path].title).toBe(route.title);
       expect(ROUTE_META[route.path].description).toBe(route.description);
     }

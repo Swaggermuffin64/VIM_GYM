@@ -189,8 +189,39 @@ function getValidInnerIndices(code: string, indices: IntTuple[]): IntTuple[] {
 
 type DeleteStrategyExecutor = () => IntTuple;
 
+/** Options for generating one task restricted to some strategies. */
+export interface StrategyRestriction<Strategy> {
+  /**
+   * Only these strategies may be used (practice strategy focus). When set, no
+   * featured-key task is swapped in and the RANDOM delete fallback is never used; a
+   * snippet that offers none of them throws, and the caller tries another snippet.
+   */
+  strategies?: readonly Strategy[];
+}
+
+/**
+ * Keeps the strategies `restriction` allows (all of them without a restriction), and
+ * throws when none is left so the caller can retry on another snippet.
+ */
+function keepAllowedStrategies<Strategy, Entry extends { name: Strategy }>(
+  entries: Entry[],
+  restriction: StrategyRestriction<Strategy>,
+  taskKind: string
+): Entry[] {
+  const allowed = restriction.strategies;
+  if (!allowed) return entries;
+  const kept = entries.filter((entry) => allowed.includes(entry.name));
+  if (kept.length === 0) {
+    throw new Error(
+      `This snippet offers none of the wanted ${taskKind} strategies`
+    );
+  }
+  return kept;
+}
+
 export function generateDeleteTask(
-  random: () => number = Math.random
+  random: () => number = Math.random,
+  restriction: StrategyRestriction<DeleteStrategy> = {}
 ): DeleteTask {
   const generationStartedAt = Date.now();
   const snippetIndex = Math.floor(random() * CODE_SNIPPIT_OBJECTS.length);
@@ -199,7 +230,9 @@ export function generateDeleteTask(
   if (!snippetData) {
     throw new Error('No code snippets available to generate delete task');
   }
-  const featuredTask = maybeGenerateFeaturedTask('delete', snippetData, random);
+  const featuredTask = restriction.strategies
+    ? null
+    : maybeGenerateFeaturedTask('delete', snippetData, random);
   if (featuredTask?.type === 'delete') return featuredTask;
   const snippet = removeEmptyLines(snippetData.code);
 
@@ -321,7 +354,8 @@ export function generateDeleteTask(
   });
 
   // Pick a random strategy
-  const chosen = strategies[Math.floor(Math.random() * strategies.length)]!;
+  const usable = keepAllowedStrategies(strategies, restriction, 'delete');
+  const chosen = usable[Math.floor(Math.random() * usable.length)]!;
   const [from, to] = chosen.execute();
 
   const startOffset = pickRandomTaskStartOffset(snippet);
@@ -355,7 +389,8 @@ type YankStrategyExecutor = () => {
 };
 
 export function generateYankPasteTask(
-  random: () => number = Math.random
+  random: () => number = Math.random,
+  restriction: StrategyRestriction<YankStrategy> = {}
 ): YankPasteTask {
   const snippetIndex = Math.floor(random() * CODE_SNIPPIT_OBJECTS.length);
   const snippetData =
@@ -363,11 +398,9 @@ export function generateYankPasteTask(
   if (!snippetData) {
     throw new Error('No code snippets available to generate yank_paste task');
   }
-  const featuredTask = maybeGenerateFeaturedTask(
-    'yank_paste',
-    snippetData,
-    random
-  );
+  const featuredTask = restriction.strategies
+    ? null
+    : maybeGenerateFeaturedTask('yank_paste', snippetData, random);
   if (featuredTask?.type === 'yank_paste') return featuredTask;
   const snippet = removeEmptyLines(snippetData.code);
   const words = snippetData.wordIndices;
@@ -491,7 +524,8 @@ export function generateYankPasteTask(
     throw new Error('No yank strategies available for this snippet');
   }
 
-  const chosen = strategies[Math.floor(Math.random() * strategies.length)]!;
+  const usable = keepAllowedStrategies(strategies, restriction, 'yank');
+  const chosen = usable[Math.floor(Math.random() * usable.length)]!;
   const { yankFrom, yankTo, pasteOffset, expectedResults, linewise } =
     chosen.execute();
   const yankedText = snippet.slice(yankFrom, yankTo);

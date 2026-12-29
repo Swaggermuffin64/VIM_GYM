@@ -17,7 +17,10 @@ import {
   type RaceCompletionInfo,
 } from '../../racing/raceSessionConfig';
 import { submitPracticeCompletion } from '../../racing/submitPracticeCompletion';
-import { FocusedKeyPicker } from './FocusedKeyPicker';
+import { PRACTICE_CHEATSHEET } from './practiceCheatsheet';
+import { PracticeFocusPicker } from './PracticeFocusPicker';
+import { PracticeMenuHeading } from './PracticeMenuHeading';
+import { PRACTICE_TITLE } from './practiceMenuCopy';
 import { submitTaskKeystrokes as postTaskKeystrokes } from '../../api/keystrokes';
 import { useAuth } from '../../contexts/AuthContext';
 import type {
@@ -102,57 +105,6 @@ interface PracticeSessionResponse {
   practiceSummary?: PracticeSummary;
   gameId: number | null;
 }
-
-const VIM_CHEATSHEET: Array<{
-  title: string;
-  items: Array<{ keys: string; description: string }>;
-}> = [
-  {
-    title: 'Navigation',
-    items: [
-      { keys: 'h / j / k / l', description: 'Move left, down, up, right' },
-      { keys: 'w / b / e', description: 'Jump by word start/back/end' },
-      { keys: '0 / $', description: 'Go to line start/end' },
-      { keys: 'f<char> / t<char>', description: 'Find a char on this line' },
-      { keys: 'gg / G', description: 'Go to top / bottom of file' },
-      {
-        keys: '+ / -',
-        description: 'First non-blank of next / previous line',
-      },
-      { keys: '%', description: 'Jump to matching bracket' },
-      { keys: 'M', description: 'Middle line of the screen' },
-      { keys: '[{ / ]}', description: 'Enclosing block start / end' },
-      { keys: '; / ,', description: 'Repeat last f/F forward / back' },
-      {
-        keys: '* / #',
-        description: 'Next / previous match of word under cursor',
-      },
-      { keys: '<count><motion>', description: 'Repeat motion (ex: 3j, 2w)' },
-    ],
-  },
-  {
-    title: 'Deletion',
-    items: [
-      { keys: 'x', description: 'Delete character under cursor' },
-      {
-        keys: 'dw / d<count>e',
-        description: 'Delete word / multiple word-ends',
-      },
-      { keys: 'D / d$', description: 'Delete to end of line' },
-      { keys: 'd%', description: 'Delete matching pair block' },
-      { keys: 'di( di{ di[', description: 'Delete inside (), {}, []' },
-      { keys: 'da( da{ da[', description: 'Delete around (), {}, []' },
-      { keys: 'v ... d', description: 'Visual select then delete range' },
-    ],
-  },
-  {
-    title: 'Yank / Paste',
-    items: [
-      { keys: 'Y', description: 'Yank line' },
-      { keys: 'P', description: 'Paste before' },
-    ],
-  },
-];
 
 const styles: Record<string, React.CSSProperties> = {
   container: {
@@ -911,6 +863,21 @@ const styles: Record<string, React.CSSProperties> = {
     boxShadow: `0 0 20px ${colors.primaryGlow}`,
     marginBottom: '12px',
   },
+  compactSettingsSection: { marginBottom: '28px' },
+  compactSettings: {
+    display: 'flex',
+    gap: '32px',
+    flexWrap: 'wrap' as const,
+  },
+  backLink: {
+    background: 'transparent',
+    border: 'none',
+    padding: '8px',
+    fontSize: '13px',
+    color: colors.textMuted,
+    cursor: 'pointer',
+    fontFamily: '"JetBrains Mono", monospace',
+  },
   backButton: {
     width: '100%',
     padding: '16px 24px',
@@ -925,6 +892,40 @@ const styles: Record<string, React.CSSProperties> = {
     transition: 'all 0.2s ease',
   },
 };
+
+/** An on/off setting under the practice menu's Ready button: a checkbox and label. */
+function compactSettingStyle(isOn: boolean): React.CSSProperties {
+  return {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '10px',
+    background: 'transparent',
+    border: 'none',
+    padding: '6px 0',
+    cursor: 'pointer',
+    fontSize: '15px',
+    fontWeight: 600,
+    fontFamily: '"JetBrains Mono", monospace',
+    color: isOn ? colors.textPrimary : colors.textSecondary,
+  };
+}
+
+/** The checkbox square inside a practice menu setting; the tick shows when on. */
+function compactCheckStyle(isOn: boolean): React.CSSProperties {
+  return {
+    width: '20px',
+    height: '20px',
+    borderRadius: '4px',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    fontSize: '12px',
+    fontWeight: 700,
+    border: `1px solid ${isOn ? colors.success : colors.borderLight}`,
+    background: isOn ? `${colors.success}1f` : colors.bgDark,
+    color: isOn ? colors.success : 'transparent',
+  };
+}
 
 interface PracticeLocationState {
   tasks?: Task[];
@@ -953,6 +954,8 @@ export const RaceSessionPage: React.FC<RaceSessionPageProps> = ({
   const [tasks, setTasks] = useState<Task[]>([]);
   const [isLoadingTasks, setIsLoadingTasks] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // Dev builds only: the underlying error behind a generic "Failed to load tasks".
+  const [loadErrorDetail, setLoadErrorDetail] = useState<string | null>(null);
   const [taskProgress, setTaskProgress] = useState(0);
   const [numTasks, setNumTasks] = useState(0);
   const [isTaskComplete, setIsTaskComplete] = useState(false);
@@ -1321,6 +1324,7 @@ export const RaceSessionPage: React.FC<RaceSessionPageProps> = ({
     isFetchingPracticeSessionRef.current = true;
     setIsLoadingTasks(true);
     setLoadError(null);
+    setLoadErrorDetail(null);
     try {
       const data = await config.fetchSession(session?.access_token);
 
@@ -1331,11 +1335,13 @@ export const RaceSessionPage: React.FC<RaceSessionPageProps> = ({
       resetPracticeRunState();
     } catch (error) {
       console.error('Failed to fetch session:', error);
-      setLoadError(
-        error instanceof UserFacingLoadError
-          ? error.message
-          : 'Failed to load tasks'
-      );
+      const isForPlayers = error instanceof UserFacingLoadError;
+      setLoadError(isForPlayers ? error.message : 'Failed to load tasks');
+      if (import.meta.env.DEV && !isForPlayers) {
+        setLoadErrorDetail(
+          String(error instanceof Error ? error.message : error)
+        );
+      }
     } finally {
       isFetchingPracticeSessionRef.current = false;
       setIsLoadingTasks(false);
@@ -1723,56 +1729,94 @@ export const RaceSessionPage: React.FC<RaceSessionPageProps> = ({
           <div style={styles.bgGlow2} />
           <div style={styles.readyContainer}>
             <h1 style={styles.readyTitle}>{config.title}</h1>
-            <p style={styles.readySubtitle}>{config.subtitle}</p>
+            {config.subtitle && (
+              <p style={styles.readySubtitle}>{config.subtitle}</p>
+            )}
 
-            <div style={styles.readyCard}>
-              <div style={styles.readyCardTitle}>What to expect</div>
-              <div style={styles.readyInfo}>
-                Navigate to highlighted targets using Vim motions
-                <br />
-                Delete highlighted text using Vim commands
-                <br />
-                Complete all tasks as fast as you can
+            {config.renderFocusPicker ? (
+              config.renderFocusPicker()
+            ) : (
+              <div style={styles.readyCard}>
+                <div style={styles.readyCardTitle}>What to expect</div>
+                <div style={styles.readyInfo}>
+                  Navigate to highlighted targets using Vim motions
+                  <br />
+                  Delete highlighted text using Vim commands
+                  <br />
+                  Complete all tasks as fast as you can
+                </div>
+                <div style={styles.readyOptionsGroup}>
+                  <div style={styles.readyOptionRow}>
+                    <span style={styles.readyOptionLabel}>
+                      Start with Relative Line Numbers
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Toggle relative line numbers"
+                      aria-pressed={relativeLineNumbers}
+                      onClick={() => setRelativeLineNumbers((prev) => !prev)}
+                      style={{
+                        ...styles.readyOptionCheck,
+                        ...(relativeLineNumbers
+                          ? styles.readyOptionCheckActive
+                          : {}),
+                      }}
+                    >
+                      ✓
+                    </button>
+                  </div>
+                  <div style={styles.readyOptionRow}>
+                    <span style={styles.readyOptionLabel}>
+                      Start with Cheatsheet Open
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Toggle cheatsheet visibility"
+                      aria-pressed={showCheatSheet}
+                      onClick={() => setShowCheatSheet((prev) => !prev)}
+                      style={{
+                        ...styles.readyOptionCheck,
+                        ...(showCheatSheet
+                          ? styles.readyOptionCheckActive
+                          : {}),
+                      }}
+                    >
+                      ✓
+                    </button>
+                  </div>
+                </div>
               </div>
-              <div style={styles.readyOptionsGroup}>
-                <div style={styles.readyOptionRow}>
-                  <span style={styles.readyOptionLabel}>
-                    Start with Relative Line Numbers
-                  </span>
+            )}
+
+            {config.renderFocusPicker && (
+              <section style={styles.compactSettingsSection}>
+                <PracticeMenuHeading>Config</PracticeMenuHeading>
+                <div style={styles.compactSettings}>
                   <button
                     type="button"
                     aria-label="Toggle relative line numbers"
                     aria-pressed={relativeLineNumbers}
                     onClick={() => setRelativeLineNumbers((prev) => !prev)}
-                    style={{
-                      ...styles.readyOptionCheck,
-                      ...(relativeLineNumbers
-                        ? styles.readyOptionCheckActive
-                        : {}),
-                    }}
+                    style={compactSettingStyle(relativeLineNumbers)}
                   >
-                    ✓
+                    <span style={compactCheckStyle(relativeLineNumbers)}>
+                      ✓
+                    </span>
+                    Relative line numbers
                   </button>
-                </div>
-                <div style={styles.readyOptionRow}>
-                  <span style={styles.readyOptionLabel}>
-                    Start with Cheatsheet Open
-                  </span>
                   <button
                     type="button"
                     aria-label="Toggle cheatsheet visibility"
                     aria-pressed={showCheatSheet}
                     onClick={() => setShowCheatSheet((prev) => !prev)}
-                    style={{
-                      ...styles.readyOptionCheck,
-                      ...(showCheatSheet ? styles.readyOptionCheckActive : {}),
-                    }}
+                    style={compactSettingStyle(showCheatSheet)}
                   >
-                    ✓
+                    <span style={compactCheckStyle(showCheatSheet)}>✓</span>
+                    Cheatsheet
                   </button>
                 </div>
-              </div>
-            </div>
+              </section>
+            )}
 
             {loadError ? (
               <>
@@ -1786,6 +1830,11 @@ export const RaceSessionPage: React.FC<RaceSessionPageProps> = ({
                   }}
                 >
                   {loadError}
+                  {loadErrorDetail && (
+                    <div style={{ color: colors.textMuted, marginTop: '4px' }}>
+                      {loadErrorDetail}
+                    </div>
+                  )}
                 </div>
                 <button
                   style={styles.readyButton}
@@ -1813,10 +1862,14 @@ export const RaceSessionPage: React.FC<RaceSessionPageProps> = ({
                     : 'Sign in to start'}
               </button>
             )}
-            <button style={styles.backButton} onClick={() => navigate('/')}>
+            <button
+              style={
+                config.renderFocusPicker ? styles.backLink : styles.backButton
+              }
+              onClick={() => navigate('/')}
+            >
               Back
             </button>
-            {config.renderReadyExtras?.()}
           </div>
         </div>
       </div>
@@ -1870,7 +1923,7 @@ export const RaceSessionPage: React.FC<RaceSessionPageProps> = ({
                   Hide
                 </button>
               </div>
-              {VIM_CHEATSHEET.map((section) => (
+              {PRACTICE_CHEATSHEET.map((section) => (
                 <div key={section.title}>
                   <div style={styles.cheatSheetSectionTitle}>
                     {section.title}
@@ -2034,6 +2087,8 @@ export const RaceSessionPage: React.FC<RaceSessionPageProps> = ({
                   </div>
                 </div>
 
+                {config.renderGameplayNotes?.()}
+
                 {showCheatSheet && !useDockedCheatSheet && (
                   <div style={styles.cheatSheetPanel}>
                     <div style={styles.cheatSheetHeader}>
@@ -2048,7 +2103,7 @@ export const RaceSessionPage: React.FC<RaceSessionPageProps> = ({
                         Hide
                       </button>
                     </div>
-                    {VIM_CHEATSHEET.map((section) => (
+                    {PRACTICE_CHEATSHEET.map((section) => (
                       <div key={section.title}>
                         <div style={styles.cheatSheetSectionTitle}>
                           {section.title}
@@ -2125,8 +2180,7 @@ export const RaceSessionPage: React.FC<RaceSessionPageProps> = ({
  */
 const practiceConfig: RaceSessionConfig = {
   mode: 'practice',
-  title: 'Practice Mode',
-  subtitle: 'Learn and Hone your Vim skills solo.',
+  title: PRACTICE_TITLE,
   summaryTitle: 'Practice Summary',
   showTaskBreakdown: true,
   fetchSession: async (accessToken) => {
@@ -2143,7 +2197,7 @@ const practiceConfig: RaceSessionConfig = {
   submitCompletion: submitPracticeCompletion,
   allowNewTasks: true,
   allowSameTasksReplay: true,
-  renderReadyExtras: () => <FocusedKeyPicker />,
+  renderFocusPicker: () => <PracticeFocusPicker selectedPath="/practice" />,
 };
 
 const PracticeEditor: React.FC = () => (

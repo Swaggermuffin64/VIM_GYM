@@ -820,6 +820,31 @@ describe('Y and P in the yank/paste planner', () => {
   });
 });
 
+describe('shortestVimSequenceLazy — without find keys', () => {
+  // One line, `x` at offset 7: `fx` reaches it in 2 keys.
+  const oneLine: codeSnippet = {
+    code: 'abcdefgxij',
+    wordIndices: [],
+    curlyBraceIndices: [],
+    parenthesisIndices: [],
+    bracketIndices: [],
+    lineOffsetRanges: [[0, 10]],
+  };
+
+  it('uses a find when finds are allowed', () => {
+    expect(shortestVimSequenceLazy(oneLine, 0, 7)).toEqual([2, ['fx']]);
+  });
+
+  it('never presses f, F, t or T when finds are left out', () => {
+    const [weight, sequence] = shortestVimSequenceLazy(oneLine, 0, 7, 0, {
+      withoutFindKeys: true,
+    });
+    expect(sequence.some((key) => /^[fFtT]./.test(key))).toBe(false);
+    expect(weight).toBe(3); // $ then 2h
+    expect(executeSequence(oneLine, 0, sequence)).toBe(7);
+  });
+});
+
 describe('getRecommendedYankPasteSequence — line paste', () => {
   // Regression: a yanked line pastes below the cursor's line whatever its column, but
   // the plan used to steer to the marked first character too (`2k Y 0 4k p`).

@@ -164,10 +164,12 @@ export async function createGameSession(params: {
  * game id cannot be used to anchor a submission. Also returns null when no pool
  * is configured (persistence disabled).
  *
- * `isFocusedPractice` is true when every task in the session teaches the same
- * featured key, which is how a focused key practice session (/practice/vim-...) is
- * told apart from mixed practice. It is read from the stored tasks, not from the
- * client, so a client cannot get a single-key drill ranked on the leaderboard.
+ * `isFocusedPractice` is true for any session from a practice Focus option (one key,
+ * or one kind of edit such as delete around brackets), which is never ranked. A mixed
+ * session always serves navigate, delete and yank tasks together, while every focus
+ * serves a single task type, so a session missing any of the three is a focused one.
+ * It is read from the stored tasks, not from the client, so a client cannot get a
+ * drill ranked on the leaderboard.
  */
 export async function getPracticeGameForUser(
   gameId: number,
@@ -189,8 +191,7 @@ export async function getPracticeGameForUser(
       is_focused_practice: boolean | null;
     }>(
       `SELECT g.started_at, g.finished_at,
-              (SELECT bool_and(t.task_json ? 'featuredKey')
-                      AND count(DISTINCT t.task_json->'featuredKey'->>'family') = 1
+              (SELECT count(DISTINCT t.task_type) < 3
                  FROM tasks t
                 WHERE t.content_hash = ANY(g.task_hashes)) AS is_focused_practice
          FROM games g

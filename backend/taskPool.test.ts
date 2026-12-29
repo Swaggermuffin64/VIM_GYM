@@ -54,3 +54,16 @@ describe('focused practice in on-demand mode', () => {
     }
   });
 });
+
+describe('strategy focus practice in on-demand mode', () => {
+  it('generates a hashed session of the focus without workers', async () => {
+    const { pickStrategyFocusTasks } = await import('./taskPool.js');
+    const tasks = await pickStrategyFocusTasks('DELETE_AROUND_BRACKETS');
+    expect(tasks).toHaveLength(10);
+    for (const task of tasks) {
+      expect(task.type).toBe('delete');
+      expect(task.contentHash).toMatch(/^[0-9a-f]{64}$/);
+    }
+    expect(piscinaConstructed).not.toHaveBeenCalled();
+  });
+});

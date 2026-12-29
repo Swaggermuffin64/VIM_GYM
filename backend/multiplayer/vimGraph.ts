@@ -119,6 +119,11 @@ export interface SolverOptions {
    * leavesVisualCursorPastLineEnd for the one way visual mode moves differently.
    */
   visualMode?: boolean;
+  /**
+   * Leaves out the f/F/t/T find keys, so a caller can measure how many keystrokes the
+   * finds save (the find-on-line practice focus keeps only tasks where they do).
+   */
+  withoutFindKeys?: boolean;
 }
 
 /**
@@ -171,18 +176,27 @@ export interface SolverKeyData {
   noCountKeys: Set<string>;
   /** True when counted f/F finds are re-expressed as `f{c}` followed by `;` repeats. */
   usesRepeatFind: boolean;
+  /** True when the f/F/t/T find keys are left out of the solve. */
+  withoutFindKeys: boolean;
 }
 
 /** Builds the SolverKeyData for a solve from its enabled featured families. */
 /** @internal test seam */
 export function buildSolverKeyData(
-  families: readonly FeaturedKeyFamily[]
+  families: readonly FeaturedKeyFamily[],
+  withoutFindKeys: boolean = false
 ): SolverKeyData {
   return {
     featuredMotionKeys: getSolverMotionKeys(families),
     noCountKeys: getKeysThatTakeNoCount(families),
     usesRepeatFind: families.includes('REPEAT_FIND'),
+    withoutFindKeys,
   };
+}
+
+/** True for a find key on a character: `fx`, `F(`, `t;`, `T ` and so on. */
+function isTargetedFindKey(key: string): boolean {
+  return key.length === 2 && 'fFtT'.includes(key[0]!);
 }
 
 /** True for `f{c}` / `F{c}` keys, the only finds that `;` can replay (`t`/`T` land short of the char). */
@@ -351,11 +365,14 @@ export function getLazyNeighbors(
   //[{offset, preferredX}, ...]
   const neighbors: lazyNeighbor[] = [];
   const { noCountKeys, usesRepeatFind } = keyData;
-  const vimKeys = getMotionKeysForOffset(
+  const allKeys = getMotionKeysForOffset(
     state.offset,
     codeSnippet,
     keyData.featuredMotionKeys
   );
+  const vimKeys = keyData.withoutFindKeys
+    ? allKeys.filter((key) => !isTargetedFindKey(key))
+    : allKeys;
 
   // h, j , k, l, fa, fb, ...
   for (const key of vimKeys) {
@@ -413,7 +430,10 @@ export function shortestVimSequenceLazy(
   startingPreferredX?: number,
   options: SolverOptions = {}
 ): [totalWeight: number, keySequence: string[]] {
-  const keyData = buildSolverKeyData(options.featuredFamilies ?? []);
+  const keyData = buildSolverKeyData(
+    options.featuredFamilies ?? [],
+    options.withoutFindKeys ?? false
+  );
   const startLine = getLineFromOffset(startingOffset, codeSnippet);
   const startLineRange =
     startLine >= 0 ? codeSnippet.lineOffsetRanges[startLine] : undefined;
@@ -513,7 +533,10 @@ function shortestVimSequenceLazyToAnyTarget(
   startingPreferredX?: number,
   options: SolverOptions = {}
 ): shortestAnyTargetResult | null {
-  const keyData = buildSolverKeyData(options.featuredFamilies ?? []);
+  const keyData = buildSolverKeyData(
+    options.featuredFamilies ?? [],
+    options.withoutFindKeys ?? false
+  );
   const uniqueTargets = new Set<number>(
     targetOffsets.filter(
       (offset) => offset >= 0 && offset < codeSnippet.code.length
@@ -630,9 +653,10 @@ function buildShortestPathCacheKey(
   startPreferredX: number,
   targetOffset: number,
   families: readonly FeaturedKeyFamily[],
-  visualMode: boolean
+  visualMode: boolean,
+  withoutFindKeys: boolean
 ): string {
-  return `${getSnippetCacheId(codeSnippet)}|${startOffset}|${startPreferredX}|${targetOffset}|${describeFamilySet(families)}|${visualMode ? 'visual' : 'normal'}`;
+  return `${getSnippetCacheId(codeSnippet)}|${startOffset}|${startPreferredX}|${targetOffset}|${describeFamilySet(families)}|${visualMode ? 'visual' : 'normal'}|${withoutFindKeys ? 'no-finds' : 'finds'}`;
 }
 
 function setCachedShortestPathResult(
@@ -664,7 +688,8 @@ function getShortestVimSequenceLazyMemoized(
     startingPreferredX,
     targetOffset,
     options.featuredFamilies ?? [],
-    options.visualMode ?? false
+    options.visualMode ?? false,
+    options.withoutFindKeys ?? false
   );
   const cached = shortestPathCache.get(key);
   if (cached) {
@@ -1287,7 +1312,10 @@ function shortestAnchorThenFinishPlan(
   }
   if (anchors.size === 0 || finishKeyByOffset.size === 0) return null;
 
-  const keyData = buildSolverKeyData(options.featuredFamilies ?? []);
+  const keyData = buildSolverKeyData(
+    options.featuredFamilies ?? [],
+    options.withoutFindKeys ?? false
+  );
   const middleWeight = getKeySequenceWeight(middleKeys);
   const heap = new minHeap();
   const bestByState = new Map<string, dijkstraStateInfo>();

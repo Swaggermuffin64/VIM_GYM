@@ -9,9 +9,9 @@
  */
 
 import {
-  FOCUSED_KEY_ROUTES,
-  type FocusedKeyPath,
-} from '../practice/focusedKeyRoutes';
+  PRACTICE_FOCUS_ROUTES,
+  type PracticeFocusPath,
+} from '../practice/practiceFocusRoutes';
 
 /**
  * The site's name as search engines and link previews should read it.
@@ -46,19 +46,19 @@ const SITE_ROUTES = [
   '/terms',
 ] as const;
 
-export type PublicRoute = (typeof SITE_ROUTES)[number] | FocusedKeyPath;
+export type PublicRoute = (typeof SITE_ROUTES)[number] | PracticeFocusPath;
 
 /**
  * Every public, indexed route: the site's pages, then one focused key practice page
- * per featured key (practice/focusedKeyRoutes.ts).
+ * per featured key (practice/practiceFocusRoutes.ts).
  */
 export const PUBLIC_ROUTES: readonly PublicRoute[] = [
   ...SITE_ROUTES,
-  ...FOCUSED_KEY_ROUTES.map((route) => route.path),
+  ...PRACTICE_FOCUS_ROUTES.map((route) => route.path),
 ];
 
 /** Sitemap priority of a focused key page: below /practice, which links to them all. */
-const FOCUSED_KEY_ROUTE_PRIORITY = 0.6;
+const PRACTICE_FOCUS_ROUTE_PRIORITY = 0.6;
 
 /**
  * Public routes whose page cannot be rendered in Node, so the prerender
@@ -130,20 +130,20 @@ const SITE_ROUTE_META: Record<(typeof SITE_ROUTES)[number], RouteMeta> = {
 };
 
 /** Search metadata for each focused key page, taken from its catalog entry. */
-const FOCUSED_KEY_ROUTE_META = Object.fromEntries(
-  FOCUSED_KEY_ROUTES.map((route) => [
+const PRACTICE_FOCUS_ROUTE_META = Object.fromEntries(
+  PRACTICE_FOCUS_ROUTES.map((route) => [
     route.path,
     {
       title: route.title,
       description: route.description,
-      priority: FOCUSED_KEY_ROUTE_PRIORITY,
+      priority: PRACTICE_FOCUS_ROUTE_PRIORITY,
     },
   ])
-) as Record<FocusedKeyPath, RouteMeta>;
+) as Record<PracticeFocusPath, RouteMeta>;
 
 export const ROUTE_META: Record<PublicRoute, RouteMeta> = {
   ...SITE_ROUTE_META,
-  ...FOCUSED_KEY_ROUTE_META,
+  ...PRACTICE_FOCUS_ROUTE_META,
 };
 
 /** Absolute canonical URL for a public route, always on the www host. */

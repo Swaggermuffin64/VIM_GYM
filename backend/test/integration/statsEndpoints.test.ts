@@ -321,6 +321,23 @@ describe('focused key practice runs', () => {
     expect(await leaderboardRowCount()).toBe(rowsBefore);
   });
 
+  it('keep strategy focus drills (e.g. delete around brackets) unranked too', async () => {
+    const practice = await fetch(
+      `${base}/api/task/practice/strategy?focus=DELETE_AROUND_BRACKETS`,
+      { headers: { Authorization: `Bearer ${aliceToken()}` } }
+    );
+    const body = (await practice.json()) as PracticeResponse;
+    expect(body.gameId).toBeGreaterThan(0);
+    const rowsBefore = await leaderboardRowCount();
+
+    const res = await submitPracticeRun(body);
+    expect(await res.json()).toMatchObject({
+      persisted: false,
+      reason: 'focused_practice',
+    });
+    expect(await leaderboardRowCount()).toBe(rowsBefore);
+  });
+
   it('leave mixed practice runs ranked', async () => {
     const practice = await fetch(`${base}/api/task/practice`, {
       headers: { Authorization: `Bearer ${aliceToken()}` },

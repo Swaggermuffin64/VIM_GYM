@@ -27,6 +27,16 @@ export type FeaturedKeyFamily =
   | 'PASTE_BEFORE'
   | 'YANK_LINE';
 
+/**
+ * A practice session that drills one kind of regular delete or yank (e.g. delete
+ * around brackets). Mirrors backend/practiceStrategyFocus.ts.
+ */
+export type PracticeStrategyFocus =
+  | 'DELETE_AROUND_BRACKETS'
+  | 'DELETE_INSIDE_BRACKETS'
+  | 'YANK_BRACKETS'
+  | 'FIND_ON_LINE';
+
 /** Hint shown to the player on a featured-key task. */
 export interface FeaturedKeyHint {
   family: FeaturedKeyFamily;

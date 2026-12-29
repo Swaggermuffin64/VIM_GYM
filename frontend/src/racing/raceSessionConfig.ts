@@ -28,9 +28,14 @@ export type RaceCompletionInfo =
 export interface RaceSessionConfig {
   /** Keystroke-source + play_mode tag sent to the backend. */
   mode: 'practice' | 'daily';
-  /** Ready-screen heading and subtitle. */
+  /**
+   * Content shown in the gameplay sidebar under the Keys Pressed box (practice focus
+   * pages: the explainer of the focused keys).
+   */
+  renderGameplayNotes?(): React.ReactNode;
+  /** Ready-screen heading, and the line under it (none on the practice menu). */
   title: string;
-  subtitle: string;
+  subtitle?: string;
   /** Results-screen heading (e.g. "Practice Summary", "Race Summary"). */
   summaryTitle: string;
   /**
@@ -63,10 +68,11 @@ export interface RaceSessionConfig {
    */
   showsHintByDefault?: boolean;
   /**
-   * Extra Ready-screen content below the Back button (mixed practice: the "Drill one
-   * key" picker).
+   * The practice menu's Focus picker. When set, the Ready screen shows it in place of
+   * the "What to expect" card, with the settings as a compact row under the Ready
+   * button. Mixed and focused key practice set it; daily and the lab do not.
    */
-  renderReadyExtras?(): React.ReactNode;
+  renderFocusPicker?(): React.ReactNode;
   /**
    * Extra results-overlay content (daily: attempt times + share + back to
    * leaderboard). Receives the run's total time so modes can list it alongside

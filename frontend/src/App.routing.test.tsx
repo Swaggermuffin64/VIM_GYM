@@ -138,14 +138,15 @@ describe('public routes when logged out', () => {
   });
 });
 
-describe('focused key practice routes', () => {
-  it('renders each key page with its explainer', async () => {
-    const { FOCUSED_KEY_ROUTES } = await import('./practice/focusedKeyRoutes');
-    for (const route of FOCUSED_KEY_ROUTES) {
+describe('practice focus routes', () => {
+  // The explainer itself is covered by the prerender and Ready screen tests; here the
+  // session component is stubbed, so this checks only that each path is routed.
+  it('renders the practice session at each focus page', async () => {
+    const { PRACTICE_FOCUS_ROUTES } =
+      await import('./practice/practiceFocusRoutes');
+    for (const route of PRACTICE_FOCUS_ROUTES) {
       renderAt(route.path);
-      expect(
-        await screen.findByRole('heading', { name: `About ${route.keysLabel}` })
-      ).toBeDefined();
+      expect(await screen.findByText('RACE SESSION')).toBeDefined();
       expect(window.location.pathname).toBe(route.path);
       cleanup();
     }

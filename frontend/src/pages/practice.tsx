@@ -1,12 +1,11 @@
-import React, { Suspense } from 'react';
+import { Suspense } from 'react';
+
+import { LazyPracticeSession } from './practice/LazyPracticeSession';
 
 import { useAuth } from '../contexts/AuthContext';
 import { AuthGuard } from '../components/AuthGuard';
 import { BrandedLoading } from '../components/BrandedLoading';
 import { PageMeta } from '../seo/PageMeta';
-
-// Lazy so the home menu and the prerender do not pull in CodeMirror.
-const PracticeEditor = React.lazy(() => import('./practice/PracticeEditor'));
 
 /**
  * Route component for `/practice`.
@@ -23,7 +22,7 @@ export default function PracticePage() {
 
   const editor = (
     <Suspense fallback={<BrandedLoading />}>
-      <PracticeEditor />
+      <LazyPracticeSession focusRoute={null} />
     </Suspense>
   );
 

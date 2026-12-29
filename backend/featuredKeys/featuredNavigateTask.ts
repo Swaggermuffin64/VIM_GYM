@@ -12,10 +12,12 @@ import {
 import {
   buildFeaturedKeyHint,
   FEATURED_KEY_FAMILIES,
+  getFamiliesForTaskType,
 } from './featuredKeyFamilies.js';
 import { MAX_FEATURED_GENERATION_ATTEMPTS } from './featuredTaskConfig.js';
+import { getTaskStartCandidates } from '../taskStartOffset.js';
 
-/** Snippets taller than this are not featured for H/M/L (the whole snippet must fit on screen). */
+/** Snippets taller than this are not featured for `M` (the whole snippet must fit on screen). */
 export const SCREEN_LINES_MAX_SNIPPET_LINES = 16;
 
 /** A REPEAT_FIND plan only teaches `;` when the target is at least this many matches past the start. */
@@ -70,6 +72,22 @@ function getFirstNonBlankOffsets(code: string): number[] {
   return offsets;
 }
 
+/**
+ * Non-blank offsets on the middle line (where `M` lands), the only targets where `M`
+ * can beat the base keys.
+ */
+function getMiddleLineOffsets(code: string): number[] {
+  const lineStarts = getLineStartOffsets(code);
+  const middleLineStart =
+    lineStarts[Math.floor((lineStarts.length - 1) / 2)] ?? 0;
+  const middleLineEnd = getLineEndOffset(code, middleLineStart);
+  const offsets: number[] = [];
+  for (let i = middleLineStart; i < middleLineEnd; i++) {
+    if (!isWhitespace(code[i])) offsets.push(i);
+  }
+  return offsets;
+}
+
 /** Start offsets of every word (letters, digits, underscore) that occurs at least twice. */
 function getRepeatedWordStartOffsets(code: string): number[] {
   const startsByWord = new Map<string, number[]>();
@@ -116,7 +134,7 @@ export function getFeaturedTargetCandidates(
     case 'SCREEN_LINES':
       return getLineStartOffsets(code).length > SCREEN_LINES_MAX_SNIPPET_LINES
         ? []
-        : getFirstNonBlankOffsets(code);
+        : getMiddleLineOffsets(code);
     case 'MATCH_BRACKET':
     case 'ENCLOSING_BRACKET':
       return [...code].flatMap((character, offset) =>
@@ -137,13 +155,6 @@ function pickRandom<T>(
   random: () => number
 ): T | undefined {
   return items[Math.floor(random() * items.length)];
-}
-
-/** Non-whitespace offsets anywhere in the snippet: valid cursor starts. */
-function getNonWhitespaceOffsets(code: string): number[] {
-  return [...code].flatMap((character, offset) =>
-    isWhitespace(character) ? [] : [offset]
-  );
 }
 
 /**
@@ -205,12 +216,24 @@ interface FeaturedPlan {
 }
 
 /**
- * Chooses the featured plan for one (start, target) pair, or null when the pair does not
- * teach the family. Strict families need a strictly cheaper family plan; REPEAT_FIND
- * accepts ties and may substitute the explicit `f{c};;` plan when the solver prefers an
- * equal-weight plan without `;`.
+ * The navigation families other than `family`. A featured plan must beat the best route
+ * that uses all of them too, so a task never teaches `]}` where `G` would be faster.
  */
-function planFeaturedNavigation(
+function getOtherNavigationFamilies(
+  family: FeaturedKeyFamily
+): FeaturedKeyFamily[] {
+  return getFamiliesForTaskType('navigate').filter((other) => other !== family);
+}
+
+/**
+ * Chooses the featured plan for one (start, target) pair, or null when the pair does not
+ * teach the family. The plan uses the base keys plus this family; the baseline is the
+ * best route with the base keys plus every other navigation family. Strict families need
+ * a strictly cheaper family plan; REPEAT_FIND accepts ties and may substitute the
+ * explicit `f{c};;` plan when the solver prefers an equal-weight plan without `;`.
+ * @internal test seam
+ */
+export function planFeaturedNavigation(
   family: FeaturedKeyFamily,
   snippet: codeSnippet,
   startOffset: number,
@@ -221,7 +244,8 @@ function planFeaturedNavigation(
     snippet,
     startOffset,
     targetOffset,
-    startColumn
+    startColumn,
+    { featuredFamilies: getOtherNavigationFamilies(family) }
   );
   const [featuredWeight, featuredSequence] = shortestVimSequenceLazy(
     snippet,
@@ -272,7 +296,8 @@ function planFeaturedNavigation(
 
 /**
  * Tries to build a navigate task whose best solution uses the given family's keys
- * (strictly fewer keystrokes than the base key set, or a tie for REPEAT_FIND). Starts the
+ * (strictly fewer keystrokes than the base keys plus every other featured navigation
+ * key, or a tie for REPEAT_FIND). Starts the
  * cursor at a random non-blank offset so backward keys can win. Returns null if no
  * attempt succeeds; Task 9's selector then falls back to a regular task.
  */
@@ -283,7 +308,7 @@ export function tryGenerateFeaturedNavigateTask(
 ): PositionTask | null {
   const candidates = getFeaturedTargetCandidates(family, snippetData);
   if (candidates.length === 0) return null;
-  const startPool = getNonWhitespaceOffsets(snippetData.code);
+  const startPool = getTaskStartCandidates(snippetData.code);
 
   for (let attempt = 0; attempt < MAX_FEATURED_GENERATION_ATTEMPTS; attempt++) {
     const targetOffset = pickRandom(candidates, random);

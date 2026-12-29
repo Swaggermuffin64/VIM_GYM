@@ -32,9 +32,7 @@ describe('getSolverMotionKeys', () => {
     expect(getSolverMotionKeys(['FILE_EDGES', 'SCREEN_LINES'])).toEqual([
       'gg',
       'G',
-      'H',
       'M',
-      'L',
     ]);
   });
   it('returns nothing for no families or key-less families', () => {
@@ -44,7 +42,7 @@ describe('getSolverMotionKeys', () => {
   it('deduplicates and follows catalog order regardless of input order', () => {
     expect(
       getSolverMotionKeys(['SCREEN_LINES', 'FILE_EDGES', 'FILE_EDGES'])
-    ).toEqual(['gg', 'G', 'H', 'M', 'L']);
+    ).toEqual(['gg', 'G', 'M']);
   });
 });
 

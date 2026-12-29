@@ -7,10 +7,12 @@ import {
 import {
   getFeaturedTargetCandidates,
   tryGenerateFeaturedNavigateTask,
+  planFeaturedNavigation,
 } from './featuredNavigateTask.js';
 import { shortestVimSequenceLazy } from '../multiplayer/vimGraph.js';
 import type { codeSnippet, FeaturedKeyFamily, PositionTask } from '../types.js';
 import { mulberry32 } from './testRandom.js';
+import { FAMILIES_EXCLUDED_FROM_SELECTION } from './featuredTaskSelector.js';
 
 const BUBBLE_SORT = CODE_SNIPPIT_OBJECTS[3] as codeSnippet;
 /** Bubble sort has no pair where `f{c};;` is optimal, so REPEAT_FIND is tested on snippet 2. */
@@ -35,8 +37,13 @@ function firstTask(
   return null;
 }
 
+/** Families regular play rolls; the excluded ones rarely or never generate a task. */
+const FAMILIES_IN_REGULAR_PLAY = getFamiliesForTaskType('navigate').filter(
+  (family) => !FAMILIES_EXCLUDED_FROM_SELECTION.includes(family)
+);
+
 describe('tryGenerateFeaturedNavigateTask', () => {
-  for (const family of getFamiliesForTaskType('navigate')) {
+  for (const family of FAMILIES_IN_REGULAR_PLAY) {
     it(`yields a task for ${family} on a snippet that suits it`, () => {
       const snippet = snippetFor(family);
       const task = firstTask(family, snippet);
@@ -52,28 +59,25 @@ describe('tryGenerateFeaturedNavigateTask', () => {
       expect(task.featuredKey?.family).toBe(family);
       expect(task.startOffset).not.toBe(task.targetOffset);
       const saved = task.featuredKey!.keystrokesSaved;
-      if (family === 'REPEAT_FIND') expect(saved).toBe(0);
-      else expect(saved).toBeGreaterThanOrEqual(1);
+      expect(saved).toBeGreaterThanOrEqual(1);
 
-      const [baseWeight] = shortestVimSequenceLazy(
+      // Savings are measured against the base keys plus every other featured
+      // navigation key, so the featured key beats them all.
+      const [bestWithoutFamily] = shortestVimSequenceLazy(
         snippet,
         task.startOffset!,
         task.targetOffset,
         task.startOffset! -
-          (snippet.code.lastIndexOf('\n', task.startOffset! - 1) + 1)
+          (snippet.code.lastIndexOf('\n', task.startOffset! - 1) + 1),
+        {
+          featuredFamilies: getFamiliesForTaskType('navigate').filter(
+            (other) => other !== family
+          ),
+        }
       );
-      expect(baseWeight).toBe(task.recommendedWeight! + saved);
+      expect(bestWithoutFamily).toBe(task.recommendedWeight! + saved);
     });
   }
-
-  it('REPEAT_FIND tasks start before the target on the same line with a ; plan', () => {
-    const task = firstTask('REPEAT_FIND', REPEAT_FIND_SNIPPET)!;
-    const code = REPEAT_FIND_SNIPPET.code;
-    const lineOf = (o: number) => code.slice(0, o).split('\n').length;
-    expect(task.startOffset!).toBeLessThan(task.targetOffset);
-    expect(lineOf(task.startOffset!)).toBe(lineOf(task.targetOffset));
-    expect(task.recommendedSequence).toContain(';');
-  });
 
   it('returns null when the snippet has nothing for the family', () => {
     const noBrackets = {
@@ -104,10 +108,48 @@ describe('tryGenerateFeaturedNavigateTask', () => {
   });
 });
 
+describe('planFeaturedNavigation', () => {
+  // Regression (reported from the featured-key lab): reverse_list served a `]}` task to
+  // its final `}`, which `G` reaches in one key. A featured key must beat the other
+  // featured navigation keys too, not just the base keys.
+  it('rejects a family when another featured key is faster', () => {
+    const reverseList = CODE_SNIPPIT_OBJECTS[4]!;
+    const startOnLine1 = 51; // first non-blank of `struct Node *prev = NULL;`
+    const finalBrace = reverseList.code.length - 1;
+    expect(
+      planFeaturedNavigation(
+        'ENCLOSING_BRACKET',
+        reverseList,
+        startOnLine1,
+        finalBrace
+      )
+    ).toBeNull();
+    expect(
+      planFeaturedNavigation(
+        'FILE_EDGES',
+        reverseList,
+        startOnLine1,
+        finalBrace
+      )?.featured.sequence
+    ).toEqual(['G']);
+  });
+});
+
 describe('getFeaturedTargetCandidates', () => {
   it('returns no SCREEN_LINES candidates for snippets over 16 lines', () => {
     const tall = { ...BUBBLE_SORT, code: Array(17).fill('x = 1').join('\n') };
     expect(getFeaturedTargetCandidates('SCREEN_LINES', tall)).toEqual([]);
+  });
+
+  it('targets only the middle line for SCREEN_LINES, where M lands', () => {
+    const fiveLines = {
+      ...BUBBLE_SORT,
+      code: 'a = 1\nb = 2\n  mid\nd = 4\ne = 5',
+    };
+    // Lines start at 0, 6, 12, 18, 24; the middle line is `  mid` (offsets 14-16).
+    expect(getFeaturedTargetCandidates('SCREEN_LINES', fiveLines)).toEqual([
+      14, 15, 16,
+    ]);
   });
 
   it('returns only bracket offsets for MATCH_BRACKET', () => {

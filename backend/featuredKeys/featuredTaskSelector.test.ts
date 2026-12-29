@@ -12,7 +12,7 @@ const BUBBLE_SORT = CODE_SNIPPIT_OBJECTS[3] as codeSnippet;
 
 describe('featured task configuration', () => {
   it('uses the agreed probability and attempt budget', () => {
-    expect(FEATURED_TASK_PROBABILITY).toBe(0.25);
+    expect(FEATURED_TASK_PROBABILITY).toBe(0.5);
     expect(MAX_FEATURED_GENERATION_ATTEMPTS).toBe(5);
   });
 });

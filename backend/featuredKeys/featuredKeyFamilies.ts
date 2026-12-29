@@ -54,15 +54,16 @@ export const FEATURED_KEY_FAMILIES: Record<
     hintKeys: ['gg', 'G'],
     hintText: '`gg` / `G` jump to the first / last line.',
   },
+  // Only `M`: every snippet fits on screen, so `H` / `L` always land where `gg` / `G`
+  // do and teach nothing new. The family keeps its name so stored tasks still match.
   SCREEN_LINES: {
     family: 'SCREEN_LINES',
     taskType: 'navigate',
-    solverMotionKeys: ['H', 'M', 'L'],
+    solverMotionKeys: ['M'],
     allowsCount: false,
     requiresStrictSavings: true,
-    hintKeys: ['H', 'M', 'L'],
-    hintText:
-      '`H` / `M` / `L` jump to the top / middle / bottom line on screen.',
+    hintKeys: ['M'],
+    hintText: '`M` jumps to the middle line on screen.',
   },
   ENCLOSING_BRACKET: {
     family: 'ENCLOSING_BRACKET',

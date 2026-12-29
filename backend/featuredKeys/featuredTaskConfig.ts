@@ -5,7 +5,7 @@
  */
 
 /** Chance that any single generated task tries to teach a featured key. */
-export const FEATURED_TASK_PROBABILITY = 0.25;
+export const FEATURED_TASK_PROBABILITY = 0.5;
 
 /** How many random targets a featured generator tries before giving up and letting the caller fall back. */
 export const MAX_FEATURED_GENERATION_ATTEMPTS = 5;

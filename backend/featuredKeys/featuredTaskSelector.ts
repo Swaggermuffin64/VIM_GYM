@@ -22,14 +22,24 @@ export {
 } from './featuredTaskConfig.js';
 
 /**
- * Families the selector never rolls. REPEAT_FIND (`;` / `,`) targets almost never
- * generate (~1/30 attempts succeed) because f/t alone usually reaches the neighbours it
- * would repeat to, so rolling it silently cut the featured rate. Its generator and tests
- * stay; re-enable by removing it here once the target picker chooses spots where f/t
- * alone cannot reach neighbouring matches.
+ * Families the selector never rolls, because their generators almost never find a task
+ * and each failed roll costs several solves before falling back to a regular task. Their
+ * generators stay and the featured-key lab still serves them.
+ *
+ * - REPEAT_FIND (`;` / `,`): f/t alone usually reaches the neighbours `;` would repeat
+ *   to. Re-enable once the target picker chooses spots where f/t alone cannot.
+ * - PASTE_BEFORE (`P`): players found it unclear when a task wanted `P` over `p`.
+ * - ENCLOSING_BRACKET (`[{` `]}` `[(` `])`): measured 0 of 150 tries once featured keys
+ *   had to beat the other featured keys too; on these short snippets `%`, `G` or `M`
+ *   always reaches the same bracket at least as fast. Re-enable if longer, deeper
+ *   snippets are added.
+ *
+ * Mirrored by FAMILIES_NOT_IN_REGULAR_PLAY in frontend/src/pages/featuredLab.tsx.
  */
-const FAMILIES_EXCLUDED_FROM_SELECTION: readonly FeaturedKeyFamily[] = [
+export const FAMILIES_EXCLUDED_FROM_SELECTION: readonly FeaturedKeyFamily[] = [
   'REPEAT_FIND',
+  'ENCLOSING_BRACKET',
+  'PASTE_BEFORE',
 ];
 
 /** Picks one element uniformly using the injected random source. */
@@ -62,7 +72,20 @@ export function maybeGenerateFeaturedTask(
   }
   const family = pickUniformly(families, random);
   if (!family) return null;
+  return generateFeaturedTaskForFamily(family, snippetData, random);
+}
 
+/**
+ * Builds one task teaching `family` in this snippet, or null when the family's
+ * generator finds no task where the featured key is worth using. Shared by the random
+ * selector above and the featured-key lab (featuredKeyLab.ts), which asks for a family
+ * directly.
+ */
+export function generateFeaturedTaskForFamily(
+  family: FeaturedKeyFamily,
+  snippetData: codeSnippet,
+  random: () => number
+): Task | null {
   switch (family) {
     case 'DELETE_TO_EOL':
       return tryGenerateDeleteToEndOfLineTask(snippetData, random);

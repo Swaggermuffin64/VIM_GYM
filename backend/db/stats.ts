@@ -163,11 +163,20 @@ export async function createGameSession(params: {
  * participants. Returns null otherwise — a forged, replayed, or someone else's
  * game id cannot be used to anchor a submission. Also returns null when no pool
  * is configured (persistence disabled).
+ *
+ * `isFocusedPractice` is true when every task in the session teaches the same
+ * featured key, which is how a focused key practice session (/practice/vim-...) is
+ * told apart from mixed practice. It is read from the stored tasks, not from the
+ * client, so a client cannot get a single-key drill ranked on the leaderboard.
  */
 export async function getPracticeGameForUser(
   gameId: number,
   userId: string
-): Promise<{ startedAt: Date; finishedAt: Date | null } | null> {
+): Promise<{
+  startedAt: Date;
+  finishedAt: Date | null;
+  isFocusedPractice: boolean;
+} | null> {
   const pool = getPool();
   if (!pool) {
     logSkip('getPracticeGameForUser');
@@ -177,8 +186,13 @@ export async function getPracticeGameForUser(
     const res = await pool.query<{
       started_at: Date;
       finished_at: Date | null;
+      is_focused_practice: boolean | null;
     }>(
-      `SELECT g.started_at, g.finished_at
+      `SELECT g.started_at, g.finished_at,
+              (SELECT bool_and(t.task_json ? 'featuredKey')
+                      AND count(DISTINCT t.task_json->'featuredKey'->>'family') = 1
+                 FROM tasks t
+                WHERE t.content_hash = ANY(g.task_hashes)) AS is_focused_practice
          FROM games g
          JOIN game_players gp ON gp.game_id = g.id
         WHERE g.id = $1 AND gp.user_id = $2 AND g.play_mode = 'practice'`,
@@ -186,7 +200,11 @@ export async function getPracticeGameForUser(
     );
     const row = res.rows[0];
     if (!row) return null;
-    return { startedAt: row.started_at, finishedAt: row.finished_at };
+    return {
+      startedAt: row.started_at,
+      finishedAt: row.finished_at,
+      isFocusedPractice: row.is_focused_practice === true,
+    };
   } catch (err) {
     logError('getPracticeGameForUser', err);
     return null;

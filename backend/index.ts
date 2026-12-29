@@ -492,6 +492,30 @@ fastify.post<{
 });
 
 /** Persist a finished practice or client-reported session (ordered tasks for replay). */
+/**
+ * Marks a validated practice run's game session finished, which is what records it
+ * for the player's stats (runs, average time, activity). Fire-and-forget.
+ */
+function finishPracticeGame(
+  gameId: number,
+  userId: string,
+  durationMs: number
+): void {
+  void finishGameSession({
+    gameId,
+    finishedAt: new Date(),
+    results: [
+      {
+        userId,
+        position: null, // no opponents in practice
+        totalTimeMs: Math.round(durationMs),
+        finished: true,
+        leftRace: false,
+      },
+    ],
+  });
+}
+
 fastify.post<{
   Body: {
     play_mode: string;
@@ -631,6 +655,17 @@ fastify.post<{
     return { success: true, persisted: false, reason: timing.reason };
   }
 
+  // Focused key drills count toward stats but are never ranked: ten one-key tasks
+  // would otherwise top a leaderboard built for mixed sessions.
+  if (gameSession.isFocusedPractice) {
+    finishPracticeGame(game_id, authUser.id, duration_ms);
+    request.log.info(
+      { persisted: false, game_id },
+      'focused practice session finished, not ranked'
+    );
+    return { success: true, persisted: false, reason: 'focused_practice' };
+  }
+
   const result = await insertSessionLeaderboardRow({
     playMode: play_mode,
     durationMs: duration_ms,
@@ -646,25 +681,7 @@ fastify.post<{
       'leaderboard session stored'
     );
 
-    if (
-      typeof game_id === 'number' &&
-      Number.isInteger(game_id) &&
-      game_id > 0
-    ) {
-      void finishGameSession({
-        gameId: game_id,
-        finishedAt: new Date(),
-        results: [
-          {
-            userId: authUser.id,
-            position: null, // no opponents in practice
-            totalTimeMs: Math.round(duration_ms),
-            finished: true,
-            leftRace: false,
-          },
-        ],
-      });
-    }
+    finishPracticeGame(game_id, authUser.id, duration_ms);
 
     return { success: true, persisted: true, ranks: result.ranks };
   }

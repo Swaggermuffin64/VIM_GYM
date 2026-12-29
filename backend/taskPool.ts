@@ -2,7 +2,7 @@ import { Piscina } from 'piscina';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
-import type { Task, PositionTask } from './types.js';
+import type { FeaturedKeyFamily, Task, PositionTask } from './types.js';
 import { taskContentHash } from './taskHash.js';
 import { resolveTaskPoolMode, type TaskPoolMode } from './taskPoolMode.js';
 import {
@@ -10,6 +10,13 @@ import {
   generatePositionTasks,
   generateYankPasteTasks,
 } from './tasks.js';
+import { generateFeaturedTaskBatch } from './featuredKeys/featuredTaskBatch.js';
+import { getFamiliesInRegularPlay } from './featuredKeys/featuredTaskSelector.js';
+import {
+  FeaturedPracticePools,
+  FOCUSED_SESSION_TASK_COUNT,
+  type FeaturedPracticePick,
+} from './featuredPracticePools.js';
 
 /** Whether pools fill at startup or tasks generate per request; see taskPoolMode.ts. */
 export const TASK_POOL_MODE: TaskPoolMode = resolveTaskPoolMode(process.env);
@@ -76,6 +83,10 @@ function cacheCount(envVar: string, fallback: number): number {
 const CACHE_NAVIGATE_COUNT = cacheCount('TASK_CACHE_NAVIGATE_COUNT', 200);
 const CACHE_DELETE_COUNT = cacheCount('TASK_CACHE_DELETE_COUNT', 200);
 const CACHE_YANK_PASTE_COUNT = cacheCount('TASK_CACHE_YANK_PASTE_COUNT', 100);
+const FEATURED_PRACTICE_POOL_SIZE = cacheCount(
+  'FEATURED_PRACTICE_POOL_SIZE',
+  100
+);
 
 const cachedNavigateTasks: Task[] = [];
 const cachedDeleteTasks: Task[] = [];
@@ -201,10 +212,62 @@ export async function fillTaskCache(): Promise<void> {
   );
 }
 
-// Pregenerated mode starts filling the cache immediately on import; on-demand mode
-// generates per request and is ready at once.
+// ---------------------------------------------------------------------------
+// Focused practice pools (one per featured key family)
+// ---------------------------------------------------------------------------
+
+/** Generates featured tasks on a worker thread and stamps their content hashes. */
+async function generateFeaturedTasksOnWorker(
+  family: FeaturedKeyFamily,
+  count: number,
+  triesPerTask: number
+): Promise<Task[]> {
+  const tasks = (await getWorkerPool().run(
+    { family, count, triesPerTask },
+    { name: 'generateFeaturedTasks' }
+  )) as Task[];
+  return attachContentHashes(tasks);
+}
+
+const featuredPracticePools = new FeaturedPracticePools({
+  families: getFamiliesInRegularPlay(),
+  poolSize: FEATURED_PRACTICE_POOL_SIZE,
+  generateBatch: generateFeaturedTasksOnWorker,
+});
+
+/**
+ * One focused practice session for `family`. Pregenerated mode deals from that
+ * family's pool (`warming-up` until it holds a full session); on-demand mode generates
+ * the session in-process and is always `ready`, possibly with fewer tasks.
+ */
+export function pickFeaturedPracticeTasks(
+  family: FeaturedKeyFamily
+): FeaturedPracticePick {
+  if (TASK_POOL_MODE === 'on-demand') {
+    return {
+      status: 'ready',
+      tasks: attachContentHashes(
+        generateFeaturedTaskBatch(family, FOCUSED_SESSION_TASK_COUNT)
+      ),
+    };
+  }
+  return featuredPracticePools.pick(family);
+}
+
+// Pregenerated mode fills the mixed cache immediately on import, then the focused
+// practice pools in the background (nothing waits on those). On-demand mode generates
+// per request and is ready at once.
 if (TASK_POOL_MODE === 'pregenerated') {
   cacheReadyPromise = fillTaskCache();
+  cacheReadyPromise
+    .then(() => featuredPracticePools.fillAll())
+    .then(() => console.log('[FeaturedPractice] Focused practice pools ready'))
+    .catch((error) =>
+      console.error(
+        '[FeaturedPractice] Filling focused practice pools failed:',
+        error
+      )
+    );
 } else {
   cacheReady = true;
 }

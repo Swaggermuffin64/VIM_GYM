@@ -40,3 +40,17 @@ describe('task pool in on-demand mode (the default outside production)', () => {
     expect(piscinaConstructed).not.toHaveBeenCalled();
   });
 });
+
+describe('focused practice in on-demand mode', () => {
+  it('generates a session that teaches the requested family', async () => {
+    const { pickFeaturedPracticeTasks } = await import('./taskPool.js');
+    const pick = pickFeaturedPracticeTasks('DELETE_TO_EOL');
+    expect(pick.status).toBe('ready');
+    if (pick.status !== 'ready') return;
+    expect(pick.tasks.length).toBeGreaterThan(0);
+    for (const task of pick.tasks) {
+      expect(task.featuredKey?.family).toBe('DELETE_TO_EOL');
+      expect(task.contentHash).toMatch(/^[0-9a-f]{64}$/);
+    }
+  });
+});

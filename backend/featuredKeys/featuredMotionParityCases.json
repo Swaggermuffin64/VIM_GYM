@@ -1,0 +1,213 @@
+{
+  "cases": [
+    {
+      "name": "plus: first non-blank of next line",
+      "doc": "int factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}",
+      "startOffset": 29,
+      "keys": ["+"],
+      "expectedCursor": 49
+    },
+    {
+      "name": "2+: two lines down",
+      "doc": "int factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}",
+      "startOffset": 0,
+      "keys": ["2", "+"],
+      "expectedCursor": 49
+    },
+    {
+      "name": "minus: first non-blank of previous line",
+      "doc": "int factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}",
+      "startOffset": 53,
+      "keys": ["-"],
+      "expectedCursor": 27
+    },
+    {
+      "name": "% on a bracket jumps to match",
+      "doc": "int factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}",
+      "startOffset": 21,
+      "keys": ["%"],
+      "expectedCursor": 98
+    },
+    {
+      "name": "% on closing paren jumps back",
+      "doc": "int factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}",
+      "startOffset": 37,
+      "keys": ["%"],
+      "expectedCursor": 30
+    },
+    {
+      "name": "% from offset 0 non-bracket finds next bracket on line",
+      "doc": "int factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}",
+      "startOffset": 0,
+      "keys": ["%"],
+      "expectedCursor": 19
+    },
+    {
+      "name": "G goes to last line",
+      "doc": "int factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}",
+      "startOffset": 29,
+      "keys": ["G"],
+      "expectedCursor": 98
+    },
+    {
+      "name": "gg goes to first line",
+      "doc": "int factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}",
+      "startOffset": 75,
+      "keys": ["g", "g"],
+      "expectedCursor": 0
+    },
+    {
+      "name": "[{ from inside if body",
+      "doc": "int factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}",
+      "startOffset": 53,
+      "keys": ["[", "{"],
+      "expectedCursor": 39
+    },
+    {
+      "name": "[{ with cursor on a {",
+      "doc": "int factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}",
+      "startOffset": 39,
+      "keys": ["[", "{"],
+      "expectedCursor": 21
+    },
+    {
+      "name": "2[{ jumps two enclosing blocks",
+      "doc": "int factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}",
+      "startOffset": 53,
+      "keys": ["2", "[", "{"],
+      "expectedCursor": 21
+    },
+    {
+      "name": "]} from inside if body",
+      "doc": "int factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}",
+      "startOffset": 53,
+      "keys": ["]", "}"],
+      "expectedCursor": 63
+    },
+    {
+      "name": "[( from inside call parens",
+      "doc": "int factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}",
+      "startOffset": 92,
+      "keys": ["[", "("],
+      "expectedCursor": 89
+    },
+    {
+      "name": "]) from inside call parens",
+      "doc": "int factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}",
+      "startOffset": 92,
+      "keys": ["]", ")"],
+      "expectedCursor": 95
+    },
+    {
+      "name": "* on a word",
+      "doc": "void bubble_sort(int arr[], int n) {\n    for (int i = 0; i < n - 1; i++) {\n        for (int j = 0; j < n - i - 1; j++) {\n            if (arr[j] > arr[j + 1]) {\n                int temp = arr[j];\n                arr[j] = arr[j + 1];\n                arr[j + 1] = temp;\n            }\n        }\n    }\n}",
+      "startOffset": 21,
+      "keys": ["*"],
+      "expectedCursor": 137
+    },
+    {
+      "name": "* on punctuation",
+      "doc": "void bubble_sort(int arr[], int n) {\n    for (int i = 0; i < n - 1; i++) {\n        for (int j = 0; j < n - i - 1; j++) {\n            if (arr[j] > arr[j + 1]) {\n                int temp = arr[j];\n                arr[j] = arr[j + 1];\n                arr[j + 1] = temp;\n            }\n        }\n    }\n}",
+      "startOffset": 59,
+      "keys": ["*"],
+      "expectedCursor": 103
+    },
+    {
+      "name": "* wraps to first occurrence",
+      "doc": "void bubble_sort(int arr[], int n) {\n    for (int i = 0; i < n - 1; i++) {\n        for (int j = 0; j < n - i - 1; j++) {\n            if (arr[j] > arr[j + 1]) {\n                int temp = arr[j];\n                arr[j] = arr[j + 1];\n                arr[j + 1] = temp;\n            }\n        }\n    }\n}",
+      "startOffset": 261,
+      "keys": ["*"],
+      "expectedCursor": 180
+    },
+    {
+      "name": "# from word start",
+      "doc": "void bubble_sort(int arr[], int n) {\n    for (int i = 0; i < n - 1; i++) {\n        for (int j = 0; j < n - i - 1; j++) {\n            if (arr[j] > arr[j + 1]) {\n                int temp = arr[j];\n                arr[j] = arr[j + 1];\n                arr[j + 1] = temp;\n            }\n        }\n    }\n}",
+      "startOffset": 211,
+      "keys": ["#"],
+      "expectedCursor": 187
+    },
+    {
+      "name": "# from mid-word",
+      "doc": "void bubble_sort(int arr[], int n) {\n    for (int i = 0; i < n - 1; i++) {\n        for (int j = 0; j < n - i - 1; j++) {\n            if (arr[j] > arr[j + 1]) {\n                int temp = arr[j];\n                arr[j] = arr[j + 1];\n                arr[j + 1] = temp;\n            }\n        }\n    }\n}",
+      "startOffset": 213,
+      "keys": ["#"],
+      "expectedCursor": 187
+    },
+    {
+      "name": "fn;; repeats find twice",
+      "doc": "void bubble_sort(int arr[], int n) {\n    for (int i = 0; i < n - 1; i++) {\n        for (int j = 0; j < n - i - 1; j++) {\n            if (arr[j] > arr[j + 1]) {\n                int temp = arr[j];\n                arr[j] = arr[j + 1];\n                arr[j + 1] = temp;\n            }\n        }\n    }\n}",
+      "startOffset": 0,
+      "keys": ["f", "n", ";", ";"],
+      "expectedCursor": 32
+    },
+    {
+      "name": "fn; then , reverses",
+      "doc": "void bubble_sort(int arr[], int n) {\n    for (int i = 0; i < n - 1; i++) {\n        for (int j = 0; j < n - i - 1; j++) {\n            if (arr[j] > arr[j + 1]) {\n                int temp = arr[j];\n                arr[j] = arr[j + 1];\n                arr[j + 1] = temp;\n            }\n        }\n    }\n}",
+      "startOffset": 0,
+      "keys": ["f", "n", ";", ","],
+      "expectedCursor": 18
+    },
+    {
+      "name": "D mid-line deletes to end of line",
+      "doc": "int factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}",
+      "startOffset": 77,
+      "keys": ["D"],
+      "expectedCursor": 76,
+      "expectedDoc": "int factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n\n}"
+    },
+    {
+      "name": "D on last line",
+      "doc": "int factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}",
+      "startOffset": 98,
+      "keys": ["D"],
+      "expectedCursor": 98,
+      "expectedDoc": "int factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n"
+    },
+    {
+      "name": "P characterwise after yiw",
+      "doc": "int factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}",
+      "startOffset": 69,
+      "keys": ["y", "i", "w", "$", "P"],
+      "expectedCursor": 102,
+      "expectedDoc": "int factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1)return;\n}"
+    },
+    {
+      "name": "P linewise after Y on line 0",
+      "doc": "int factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}",
+      "startOffset": 5,
+      "keys": ["Y", "j", "P"],
+      "expectedCursor": 23,
+      "expectedDoc": "int factorial(int n) {\nint factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}"
+    },
+    {
+      "name": "Y then p pastes line below",
+      "doc": "int factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}",
+      "startOffset": 29,
+      "keys": ["Y", "p"],
+      "expectedCursor": 45,
+      "expectedDoc": "int factorial(int n) {\n    if (n <= 1) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}"
+    },
+    {
+      "name": "plus on last line: goes to last character",
+      "doc": "ab\n  cd",
+      "startOffset": 3,
+      "keys": ["+"],
+      "expectedCursor": 6
+    },
+    {
+      "name": "minus on first line: goes to column 0",
+      "doc": "int factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}",
+      "startOffset": 5,
+      "keys": ["-"],
+      "expectedCursor": 0
+    },
+    {
+      "name": "3+ overshooting from a middle line (solver caps counts, so it never emits this)",
+      "doc": "ab\ncd\n  efg",
+      "startOffset": 0,
+      "keys": ["3", "+"],
+      "expectedCursor": 6,
+      "solverNeverEmits": true
+    }
+  ]
+}

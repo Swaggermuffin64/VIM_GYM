@@ -59,8 +59,6 @@ import {
   setShowcasedBadges,
 } from './db/profiles.js';
 import {
-  upsertTasksOnFirstUse,
-  createGameSession,
   finishGameSession,
   getPracticeGameForUser,
   insertTaskAttempt,
@@ -70,6 +68,13 @@ import {
 import { getPlayerStats } from './db/playerStats.js';
 import { playerStatsToWire } from './routes/profileWire.js';
 import { registerPlayerRoutes } from './routes/players.js';
+import { createPracticeGameSession } from './practiceSession.js';
+import { registerStrategyPracticeRoutes } from './routes/strategyPractice.js';
+import { registerFeaturedPracticeRoutes } from './routes/featuredPractice.js';
+import {
+  registerFeaturedLabRoutes,
+  shouldServeFeaturedLab,
+} from './routes/featuredLab.js';
 import { httpErrorHandler } from './httpErrorHandler.js';
 import { getHeapStatistics } from 'v8';
 import { validatePracticeSubmissionTiming } from './validation/practiceTiming.js';
@@ -488,6 +493,30 @@ fastify.post<{
 });
 
 /** Persist a finished practice or client-reported session (ordered tasks for replay). */
+/**
+ * Marks a validated practice run's game session finished, which is what records it
+ * for the player's stats (runs, average time, activity). Fire-and-forget.
+ */
+function finishPracticeGame(
+  gameId: number,
+  userId: string,
+  durationMs: number
+): void {
+  void finishGameSession({
+    gameId,
+    finishedAt: new Date(),
+    results: [
+      {
+        userId,
+        position: null, // no opponents in practice
+        totalTimeMs: Math.round(durationMs),
+        finished: true,
+        leftRace: false,
+      },
+    ],
+  });
+}
+
 fastify.post<{
   Body: {
     play_mode: string;
@@ -627,6 +656,17 @@ fastify.post<{
     return { success: true, persisted: false, reason: timing.reason };
   }
 
+  // Focused key drills count toward stats but are never ranked: ten one-key tasks
+  // would otherwise top a leaderboard built for mixed sessions.
+  if (gameSession.isFocusedPractice) {
+    finishPracticeGame(game_id, authUser.id, duration_ms);
+    request.log.info(
+      { persisted: false, game_id },
+      'focused practice session finished, not ranked'
+    );
+    return { success: true, persisted: false, reason: 'focused_practice' };
+  }
+
   const result = await insertSessionLeaderboardRow({
     playMode: play_mode,
     durationMs: duration_ms,
@@ -642,25 +682,7 @@ fastify.post<{
       'leaderboard session stored'
     );
 
-    if (
-      typeof game_id === 'number' &&
-      Number.isInteger(game_id) &&
-      game_id > 0
-    ) {
-      void finishGameSession({
-        gameId: game_id,
-        finishedAt: new Date(),
-        results: [
-          {
-            userId: authUser.id,
-            position: null, // no opponents in practice
-            totalTimeMs: Math.round(duration_ms),
-            finished: true,
-            leftRace: false,
-          },
-        ],
-      });
-    }
+    finishPracticeGame(game_id, authUser.id, duration_ms);
 
     return { success: true, persisted: true, ranks: result.ranks };
   }
@@ -830,22 +852,7 @@ fastify.get('/api/task/practice', async (request) => {
     deleteTasksWithRecommendation,
   };
 
-  let gameId: number | null = null;
-  const user = await tryResolveSupabaseUser(request);
-  if (user) {
-    const taskHashes = allTasks
-      .map((t) => t.contentHash)
-      .filter((h): h is string => typeof h === 'string');
-    if (taskHashes.length === allTasks.length) {
-      await upsertTasksOnFirstUse(allTasks);
-      gameId = await createGameSession({
-        playMode: 'practice',
-        taskHashes,
-        startedAt: new Date(),
-        userIds: [user.id],
-      });
-    }
-  }
+  const gameId = await createPracticeGameSession(request, allTasks);
 
   return {
     tasks: allTasks,
@@ -864,6 +871,15 @@ await fastify.register(registerShareRoutes);
 
 // Other players' profiles (signed-in only)
 await fastify.register(registerPlayerRoutes);
+
+// Focused key practice: sessions that drill one featured key (public)
+await fastify.register(registerFeaturedPracticeRoutes);
+await fastify.register(registerStrategyPracticeRoutes);
+
+// Featured-key lab: try each featured key family's tasks by hand (dev only)
+if (shouldServeFeaturedLab(process.env.NODE_ENV)) {
+  await fastify.register(registerFeaturedLabRoutes);
+}
 
 // Memory-aware health check for Fly.io auto-restart
 const MEMORY_LIMIT_MB = 200;

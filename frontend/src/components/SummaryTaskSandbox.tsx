@@ -18,7 +18,10 @@ import {
   setAllowedPasteResults,
   setAllowedDeleteRange,
 } from '../extensions/readOnlyNavigation';
-import { loadTaskSnippet } from '../extensions/taskSnippetLoader';
+import {
+  getTaskStartCursorOffset,
+  loadTaskSnippet,
+} from '../extensions/taskSnippetLoader';
 
 interface SummaryTaskSandboxProps {
   task: Task;
@@ -83,7 +86,12 @@ export const SummaryTaskSandbox: React.FC<SummaryTaskSandboxProps> = ({
                 setAllowedDeleteRange.of(null),
               ];
 
-    loadTaskSnippet(view, task.codeSnippet, taskEffects);
+    loadTaskSnippet(
+      view,
+      task.codeSnippet,
+      taskEffects,
+      getTaskStartCursorOffset(task)
+    );
 
     const cm = getCM(view);
     if (cm?.state?.vim) {

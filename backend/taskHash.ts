@@ -37,19 +37,26 @@ export function taskContentHash(task: Task): string {
     contentHash,
     recommendedSequence,
     recommendedWeight,
+    featuredKey,
     ...content
   } = task as Task & {
     contentHash?: string;
     recommendedSequence?: string[];
     recommendedWeight?: number;
+    featuredKey?: { family: string };
   };
   void id;
   void contentHash;
   void recommendedSequence;
   void recommendedWeight;
+  // Only the family is task identity; keystrokesSaved is solver output and hint/keys are
+  // display copy, so changing either must not split a task's hash.
+  const identityFields = featuredKey
+    ? { ...content, featuredKey: { family: featuredKey.family } }
+    : content;
   const canonical = canonicalJsonStringify({
     v: STATS_TASK_SCHEMA_VERSION,
-    content,
+    content: identityFields,
   });
   return createHash('sha256').update(canonical).digest('hex');
 }

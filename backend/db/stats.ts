@@ -163,11 +163,22 @@ export async function createGameSession(params: {
  * participants. Returns null otherwise — a forged, replayed, or someone else's
  * game id cannot be used to anchor a submission. Also returns null when no pool
  * is configured (persistence disabled).
+ *
+ * `isFocusedPractice` is true for any session from a practice Focus option (one key,
+ * or one kind of edit such as delete around brackets), which is never ranked. A mixed
+ * session always serves navigate, delete and yank tasks together, while every focus
+ * serves a single task type, so a session missing any of the three is a focused one.
+ * It is read from the stored tasks, not from the client, so a client cannot get a
+ * drill ranked on the leaderboard.
  */
 export async function getPracticeGameForUser(
   gameId: number,
   userId: string
-): Promise<{ startedAt: Date; finishedAt: Date | null } | null> {
+): Promise<{
+  startedAt: Date;
+  finishedAt: Date | null;
+  isFocusedPractice: boolean;
+} | null> {
   const pool = getPool();
   if (!pool) {
     logSkip('getPracticeGameForUser');
@@ -177,8 +188,12 @@ export async function getPracticeGameForUser(
     const res = await pool.query<{
       started_at: Date;
       finished_at: Date | null;
+      is_focused_practice: boolean | null;
     }>(
-      `SELECT g.started_at, g.finished_at
+      `SELECT g.started_at, g.finished_at,
+              (SELECT count(DISTINCT t.task_type) < 3
+                 FROM tasks t
+                WHERE t.content_hash = ANY(g.task_hashes)) AS is_focused_practice
          FROM games g
          JOIN game_players gp ON gp.game_id = g.id
         WHERE g.id = $1 AND gp.user_id = $2 AND g.play_mode = 'practice'`,
@@ -186,7 +201,11 @@ export async function getPracticeGameForUser(
     );
     const row = res.rows[0];
     if (!row) return null;
-    return { startedAt: row.started_at, finishedAt: row.finished_at };
+    return {
+      startedAt: row.started_at,
+      finishedAt: row.finished_at,
+      isFocusedPractice: row.is_focused_practice === true,
+    };
   } catch (err) {
     logError('getPracticeGameForUser', err);
     return null;

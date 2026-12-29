@@ -2,8 +2,28 @@ import { Piscina } from 'piscina';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
-import type { Task, PositionTask } from './types.js';
+import type { FeaturedKeyFamily, Task, PositionTask } from './types.js';
 import { taskContentHash } from './taskHash.js';
+import { resolveTaskPoolMode, type TaskPoolMode } from './taskPoolMode.js';
+import {
+  generateDeleteTasks,
+  generatePositionTasks,
+  generateYankPasteTasks,
+} from './tasks.js';
+import {
+  generateStrategyFocusTasks,
+  type PracticeStrategyFocus,
+} from './practiceStrategyFocus.js';
+import { generateFeaturedTaskBatch } from './featuredKeys/featuredTaskBatch.js';
+import { getFamiliesInRegularPlay } from './featuredKeys/featuredTaskSelector.js';
+import {
+  FeaturedPracticePools,
+  FOCUSED_SESSION_TASK_COUNT,
+  type FeaturedPracticePick,
+} from './featuredPracticePools.js';
+
+/** Whether pools fill at startup or tasks generate per request; see taskPoolMode.ts. */
+export const TASK_POOL_MODE: TaskPoolMode = resolveTaskPoolMode(process.env);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -17,14 +37,24 @@ const workerPath = isCompiled
 
 const poolSize = Math.max(2, Math.min(4, os.cpus().length - 1));
 
-const pool = new Piscina({
-  filename: workerPath,
-  minThreads: poolSize,
-  maxThreads: poolSize,
-  maxQueue: 64,
-});
+let workerPool: Piscina | null = null;
 
-console.log(`[TaskPool] Started ${poolSize} worker threads via piscina`);
+/**
+ * The Piscina worker pool, started on first use. On-demand mode never calls this, so it
+ * never needs the compiled worker in dist/.
+ */
+function getWorkerPool(): Piscina {
+  if (!workerPool) {
+    workerPool = new Piscina({
+      filename: workerPath,
+      minThreads: poolSize,
+      maxThreads: poolSize,
+      maxQueue: 64,
+    });
+    console.log(`[TaskPool] Started ${poolSize} worker threads via piscina`);
+  }
+  return workerPool;
+}
 
 // ---------------------------------------------------------------------------
 // Content hashing
@@ -57,6 +87,10 @@ function cacheCount(envVar: string, fallback: number): number {
 const CACHE_NAVIGATE_COUNT = cacheCount('TASK_CACHE_NAVIGATE_COUNT', 200);
 const CACHE_DELETE_COUNT = cacheCount('TASK_CACHE_DELETE_COUNT', 200);
 const CACHE_YANK_PASTE_COUNT = cacheCount('TASK_CACHE_YANK_PASTE_COUNT', 100);
+const FEATURED_PRACTICE_POOL_SIZE = cacheCount(
+  'FEATURED_PRACTICE_POOL_SIZE',
+  100
+);
 
 const cachedNavigateTasks: Task[] = [];
 const cachedDeleteTasks: Task[] = [];
@@ -86,11 +120,21 @@ function shuffle<T>(array: T[]): T[] {
 }
 
 /**
- * Pick a random set of tasks from the pre-generated cache.
- * Returns 4 navigate + 4 delete + 2 yank_paste, shuffled.
- * Synchronous — no worker threads, no async, no queue pressure.
+ * Picks one mixed session: 4 navigate + 4 delete + 2 yank_paste, shuffled.
+ * Pregenerated mode draws from the startup cache (no worker threads, no queue pressure);
+ * on-demand mode generates the tasks in-process, which blocks for up to a second or two
+ * and is only used outside production. Synchronous either way.
  */
 export function pickTasksFromCache(): Task[] {
+  if (TASK_POOL_MODE === 'on-demand') {
+    return shuffle(
+      attachContentHashes([
+        ...generatePositionTasks(4),
+        ...generateDeleteTasks(4),
+        ...generateYankPasteTasks(2),
+      ])
+    );
+  }
   if (
     cachedNavigateTasks.length < 4 ||
     cachedDeleteTasks.length < 4 ||
@@ -136,7 +180,9 @@ export async function fillTaskCache(): Promise<void> {
   for (let i = 0; i < CACHE_NAVIGATE_COUNT; i += batchSize) {
     const count = Math.min(batchSize, CACHE_NAVIGATE_COUNT - i);
     const tasks = attachContentHashes(
-      (await pool.run(count, { name: 'generatePositionTasks' })) as Task[]
+      (await getWorkerPool().run(count, {
+        name: 'generatePositionTasks',
+      })) as Task[]
     );
     cachedNavigateTasks.push(...tasks);
   }
@@ -145,7 +191,9 @@ export async function fillTaskCache(): Promise<void> {
   for (let i = 0; i < CACHE_DELETE_COUNT; i += batchSize) {
     const count = Math.min(batchSize, CACHE_DELETE_COUNT - i);
     const tasks = attachContentHashes(
-      (await pool.run(count, { name: 'generateDeleteTasks' })) as Task[]
+      (await getWorkerPool().run(count, {
+        name: 'generateDeleteTasks',
+      })) as Task[]
     );
     cachedDeleteTasks.push(...tasks);
   }
@@ -154,7 +202,9 @@ export async function fillTaskCache(): Promise<void> {
   for (let i = 0; i < CACHE_YANK_PASTE_COUNT; i += batchSize) {
     const count = Math.min(batchSize, CACHE_YANK_PASTE_COUNT - i);
     const tasks = attachContentHashes(
-      (await pool.run(count, { name: 'generateYankPasteTasks' })) as Task[]
+      (await getWorkerPool().run(count, {
+        name: 'generateYankPasteTasks',
+      })) as Task[]
     );
     cachedYankPasteTasks.push(...tasks);
   }
@@ -166,8 +216,95 @@ export async function fillTaskCache(): Promise<void> {
   );
 }
 
-// Start filling the cache immediately on import
-cacheReadyPromise = fillTaskCache();
+// ---------------------------------------------------------------------------
+// Focused practice pools (one per featured key family)
+// ---------------------------------------------------------------------------
+
+/** Generates featured tasks on a worker thread and stamps their content hashes. */
+async function generateFeaturedTasksOnWorker(
+  family: FeaturedKeyFamily,
+  count: number,
+  triesPerTask: number
+): Promise<Task[]> {
+  const tasks = (await getWorkerPool().run(
+    { family, count, triesPerTask },
+    { name: 'generateFeaturedTasks' }
+  )) as Task[];
+  return attachContentHashes(tasks);
+}
+
+const featuredPracticePools = new FeaturedPracticePools({
+  families: getFamiliesInRegularPlay(),
+  poolSize: FEATURED_PRACTICE_POOL_SIZE,
+  generateBatch: generateFeaturedTasksOnWorker,
+});
+
+/**
+ * One focused practice session for `family`. Pregenerated mode deals from that
+ * family's pool (`warming-up` until it holds a full session); on-demand mode generates
+ * the session in-process and is always `ready`, possibly with fewer tasks.
+ */
+export function pickFeaturedPracticeTasks(
+  family: FeaturedKeyFamily
+): FeaturedPracticePick {
+  if (TASK_POOL_MODE === 'on-demand') {
+    return {
+      status: 'ready',
+      tasks: attachContentHashes(
+        generateFeaturedTaskBatch(family, FOCUSED_SESSION_TASK_COUNT)
+      ),
+    };
+  }
+  return featuredPracticePools.pick(family);
+}
+
+/**
+ * One strategy focus practice session (e.g. delete around brackets). These tasks are
+ * cheap, so they are generated per request: on a worker in pregenerated mode, so a
+ * busy server's event loop never waits on them, and in-process in on-demand mode.
+ */
+export async function pickStrategyFocusTasks(
+  focus: PracticeStrategyFocus
+): Promise<Task[]> {
+  const tasks =
+    TASK_POOL_MODE === 'on-demand'
+      ? generateStrategyFocusTasks(focus, FOCUSED_SESSION_TASK_COUNT)
+      : ((await getWorkerPool().run(
+          { focus, count: FOCUSED_SESSION_TASK_COUNT },
+          { name: 'generateStrategyFocusSession' }
+        )) as Task[]);
+  return attachContentHashes(tasks);
+}
+
+let featuredPoolsFilledPromise: Promise<void> = Promise.resolve();
+
+/**
+ * Resolves once the focused practice pools have filled (pregenerated mode), or at
+ * once in on-demand mode. Startup never waits on this; tests and scripts can.
+ */
+export function waitForFeaturedPracticePools(): Promise<void> {
+  return featuredPoolsFilledPromise;
+}
+
+// Pregenerated mode fills the mixed cache immediately on import, then the focused
+// practice pools in the background (nothing waits on those). On-demand mode generates
+// per request and is ready at once.
+if (TASK_POOL_MODE === 'pregenerated') {
+  cacheReadyPromise = fillTaskCache();
+  featuredPoolsFilledPromise = cacheReadyPromise.then(() =>
+    featuredPracticePools.fillAll()
+  );
+  featuredPoolsFilledPromise
+    .then(() => console.log('[FeaturedPractice] Focused practice pools ready'))
+    .catch((error) =>
+      console.error(
+        '[FeaturedPractice] Filling focused practice pools failed:',
+        error
+      )
+    );
+} else {
+  cacheReady = true;
+}
 
 // ---------------------------------------------------------------------------
 // Legacy async generators — kept for the single-task practice endpoint
@@ -175,7 +312,7 @@ cacheReadyPromise = fillTaskCache();
 // ---------------------------------------------------------------------------
 
 export async function generatePositionTaskAsync(): Promise<PositionTask> {
-  const task = (await pool.run(null, {
+  const task = (await getWorkerPool().run(null, {
     name: 'generatePositionTask',
   })) as PositionTask;
   return attachContentHashes([task])[0]!;
@@ -184,14 +321,14 @@ export async function generatePositionTaskAsync(): Promise<PositionTask> {
 export async function generatePositionTasksAsync(
   count: number
 ): Promise<Task[]> {
-  const tasks = (await pool.run(count, {
+  const tasks = (await getWorkerPool().run(count, {
     name: 'generatePositionTasks',
   })) as Task[];
   return attachContentHashes(tasks);
 }
 
 export async function generateDeleteTasksAsync(count: number): Promise<Task[]> {
-  const tasks = (await pool.run(count, {
+  const tasks = (await getWorkerPool().run(count, {
     name: 'generateDeleteTasks',
   })) as Task[];
   return attachContentHashes(tasks);
@@ -205,7 +342,7 @@ export async function generateRaceTaskBatchesAsync(
   deleteTasks: Task[];
   yankPasteTasks: Task[];
 }> {
-  const result = (await pool.run(tasksPerType, {
+  const result = (await getWorkerPool().run(tasksPerType, {
     name: 'generateRaceTaskBatches',
   })) as {
     positionTasks: Task[];

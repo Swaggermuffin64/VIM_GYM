@@ -11,7 +11,29 @@ export type DeleteStrategy =
   | 'INNER_PARENTHESIS' // di(
   | 'BRACKET' // da[
   | 'INNER_BRACKET' // di[
+  | 'TO_END_OF_LINE' // D (cursor to end of line)
   | 'RANDOM'; // arbitrary range
+
+/** A niche Vim key family a featured task teaches. */
+export type FeaturedKeyFamily =
+  | 'LINE_FIRST_CHAR'
+  | 'MATCH_BRACKET'
+  | 'FILE_EDGES'
+  | 'SCREEN_LINES'
+  | 'ENCLOSING_BRACKET'
+  | 'REPEAT_FIND'
+  | 'WORD_SEARCH'
+  | 'DELETE_TO_EOL'
+  | 'PASTE_BEFORE'
+  | 'YANK_LINE';
+
+/** Hint shown to the player on a featured-key task. */
+export interface FeaturedKeyHint {
+  family: FeaturedKeyFamily;
+  keys: string[];
+  hint: string;
+  keystrokesSaved: number;
+}
 
 export interface Position {
   line: number; // 1-indexed line number
@@ -28,6 +50,10 @@ export interface PositionTask {
   targetPosition: Position;
   // Character offset in the document (for CodeMirror highlighting)
   targetOffset: number;
+  /** Cursor start offset (see taskStartOffset.ts); absent means 0 (older stored tasks). */
+  startOffset?: number;
+  /** Set on featured-key tasks: the niche key being taught and its hint. */
+  featuredKey?: FeaturedKeyHint;
   // Optional backend recommendation for fastest vim path.
   recommendedSequence?: string[];
   recommendedWeight?: number;
@@ -49,6 +75,10 @@ export interface DeleteTask {
   /** Original text within the target range — precomputed at generation time. */
   originalMiddle: string;
   strategy: DeleteStrategy;
+  /** Cursor start offset (see taskStartOffset.ts); absent means 0 (older stored tasks). */
+  startOffset?: number;
+  /** Set on featured-key tasks: the niche key being taught and its hint. */
+  featuredKey?: FeaturedKeyHint;
   recommendedSequence?: string[];
   recommendedWeight?: number;
 }
@@ -70,6 +100,12 @@ export interface YankPasteTask {
   strategy: YankStrategy;
   /** For LINE strategy, true signals linewise paste behavior. */
   linewise?: boolean;
+  /** 'before' means the paste must land before the marker (needs P). */
+  pasteMode?: 'before';
+  /** Cursor start offset (see taskStartOffset.ts); absent means 0 (older stored tasks). */
+  startOffset?: number;
+  /** Set on featured-key tasks: the niche key being taught and its hint. */
+  featuredKey?: FeaturedKeyHint;
   recommendedSequence?: string[];
   recommendedWeight?: number;
 }

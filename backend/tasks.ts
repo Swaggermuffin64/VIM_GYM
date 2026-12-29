@@ -15,6 +15,13 @@ import {
   getRecommendedDeleteSequence,
   getRecommendedYankPasteSequence,
 } from './multiplayer/vimGraph.js';
+import {
+  buildDeleteTask,
+  characterwisePasteResults,
+  linewisePasteResults,
+} from './taskBuilders.js';
+import { maybeGenerateFeaturedTask } from './featuredKeys/featuredTaskSelector.js';
+import { pickRandomTaskStartOffset } from './taskStartOffset.js';
 /**
  * Remove empty lines from a code snippet
  */
@@ -105,14 +112,22 @@ function generateDescription(): string {
 /**
  * Generate a random position task
  */
-export function generatePositionTask(): PositionTask {
+export function generatePositionTask(
+  random: () => number = Math.random
+): PositionTask {
   const generationStartedAt = Date.now();
-  const snippetIndex = Math.floor(Math.random() * CODE_SNIPPIT_OBJECTS.length);
+  const snippetIndex = Math.floor(random() * CODE_SNIPPIT_OBJECTS.length);
   const snippetData =
     CODE_SNIPPIT_OBJECTS[snippetIndex] ?? CODE_SNIPPIT_OBJECTS[0];
   if (!snippetData) {
     throw new Error('No code snippets available to generate navigate task');
   }
+  const featuredTask = maybeGenerateFeaturedTask(
+    'navigate',
+    snippetData,
+    random
+  );
+  if (featuredTask?.type === 'navigate') return featuredTask;
   const snippet = removeEmptyLines(snippetData.code);
   const positions = findInterestingPositions(snippet);
   const validPositions = positions.filter(
@@ -126,11 +141,15 @@ export function generatePositionTask(): PositionTask {
   const posIndex = Math.floor(Math.random() * validPositions.length);
   const targetPosition = validPositions[posIndex] ?? { line: 1, col: 1 };
   const targetOffset = positionToOffset(snippet, targetPosition);
+  const startOffset = pickRandomTaskStartOffset(
+    snippet,
+    Math.random,
+    targetOffset
+  );
   const [recommendedWeight, recommendedSequence] = shortestVimSequenceLazy(
     snippetData,
-    0,
-    targetOffset,
-    0
+    startOffset,
+    targetOffset
   );
 
   const generationLatencyMs = Date.now() - generationStartedAt;
@@ -145,6 +164,7 @@ export function generatePositionTask(): PositionTask {
     codeSnippet: snippet,
     targetPosition,
     targetOffset,
+    startOffset,
     ...(recommendedWeight >= 0
       ? {
           recommendedSequence,
@@ -169,14 +189,51 @@ function getValidInnerIndices(code: string, indices: IntTuple[]): IntTuple[] {
 
 type DeleteStrategyExecutor = () => IntTuple;
 
-export function generateDeleteTask(): DeleteTask {
+/** Options for generating one task restricted to some strategies. */
+export interface StrategyRestriction<Strategy> {
+  /**
+   * Only these strategies may be used (practice strategy focus). When set, no
+   * featured-key task is swapped in and the RANDOM delete fallback is never used; a
+   * snippet that offers none of them throws, and the caller tries another snippet.
+   */
+  strategies?: readonly Strategy[];
+}
+
+/**
+ * Keeps the strategies `restriction` allows (all of them without a restriction), and
+ * throws when none is left so the caller can retry on another snippet.
+ */
+function keepAllowedStrategies<Strategy, Entry extends { name: Strategy }>(
+  entries: Entry[],
+  restriction: StrategyRestriction<Strategy>,
+  taskKind: string
+): Entry[] {
+  const allowed = restriction.strategies;
+  if (!allowed) return entries;
+  const kept = entries.filter((entry) => allowed.includes(entry.name));
+  if (kept.length === 0) {
+    throw new Error(
+      `This snippet offers none of the wanted ${taskKind} strategies`
+    );
+  }
+  return kept;
+}
+
+export function generateDeleteTask(
+  random: () => number = Math.random,
+  restriction: StrategyRestriction<DeleteStrategy> = {}
+): DeleteTask {
   const generationStartedAt = Date.now();
-  const snippetIndex = Math.floor(Math.random() * CODE_SNIPPIT_OBJECTS.length);
+  const snippetIndex = Math.floor(random() * CODE_SNIPPIT_OBJECTS.length);
   const snippetData =
     CODE_SNIPPIT_OBJECTS[snippetIndex] ?? CODE_SNIPPIT_OBJECTS[0];
   if (!snippetData) {
     throw new Error('No code snippets available to generate delete task');
   }
+  const featuredTask = restriction.strategies
+    ? null
+    : maybeGenerateFeaturedTask('delete', snippetData, random);
+  if (featuredTask?.type === 'delete') return featuredTask;
   const snippet = removeEmptyLines(snippetData.code);
 
   // Build available strategies based on what the snippet contains
@@ -297,41 +354,30 @@ export function generateDeleteTask(): DeleteTask {
   });
 
   // Pick a random strategy
-  const chosen = strategies[Math.floor(Math.random() * strategies.length)]!;
+  const usable = keepAllowedStrategies(strategies, restriction, 'delete');
+  const chosen = usable[Math.floor(Math.random() * usable.length)]!;
   const [from, to] = chosen.execute();
 
-  const prefix = snippet.slice(0, from);
-  const suffix = snippet.slice(to);
-  const originalMiddle = snippet.slice(from, to);
-  const expectedResult = prefix + suffix;
+  const startOffset = pickRandomTaskStartOffset(snippet);
   const deleteRecommendation = getRecommendedDeleteSequence(
     snippetData,
     chosen.name,
     from,
-    to
+    to,
+    startOffset
   );
   const generationLatencyMs = Date.now() - generationStartedAt;
   console.log(
     `[DELETE] Strategy: ${chosen.name} | latency: ${generationLatencyMs}ms`
   );
-  return {
-    id: randomUUID(),
-    type: 'delete',
-    description: 'Delete the highlighted section exactly',
-    codeSnippet: snippet,
-    targetRange: { from, to },
-    expectedResult,
-    prefix,
-    suffix,
-    originalMiddle,
-    strategy: chosen.name,
-    ...(deleteRecommendation
-      ? {
-          recommendedSequence: deleteRecommendation.recommendedSequence,
-          recommendedWeight: deleteRecommendation.recommendedWeight,
-        }
-      : {}),
-  };
+  return buildDeleteTask(
+    snippet,
+    from,
+    to,
+    chosen.name,
+    deleteRecommendation,
+    startOffset
+  );
 }
 
 type YankStrategyExecutor = () => {
@@ -342,13 +388,20 @@ type YankStrategyExecutor = () => {
   linewise: boolean;
 };
 
-export function generateYankPasteTask(): YankPasteTask {
-  const snippetIndex = Math.floor(Math.random() * CODE_SNIPPIT_OBJECTS.length);
+export function generateYankPasteTask(
+  random: () => number = Math.random,
+  restriction: StrategyRestriction<YankStrategy> = {}
+): YankPasteTask {
+  const snippetIndex = Math.floor(random() * CODE_SNIPPIT_OBJECTS.length);
   const snippetData =
     CODE_SNIPPIT_OBJECTS[snippetIndex] ?? CODE_SNIPPIT_OBJECTS[0];
   if (!snippetData) {
     throw new Error('No code snippets available to generate yank_paste task');
   }
+  const featuredTask = restriction.strategies
+    ? null
+    : maybeGenerateFeaturedTask('yank_paste', snippetData, random);
+  if (featuredTask?.type === 'yank_paste') return featuredTask;
   const snippet = removeEmptyLines(snippetData.code);
   const words = snippetData.wordIndices;
 
@@ -376,14 +429,8 @@ export function generateYankPasteTask(): YankPasteTask {
           ]!;
         const yankedText = snippet.slice(yankFrom, yankTo);
         // p (after cursor) and P (before cursor)
-        const resultP =
-          snippet.slice(0, pasteOffset + 1) +
-          yankedText +
-          snippet.slice(pasteOffset + 1);
-        const resultShiftP =
-          snippet.slice(0, pasteOffset) +
-          yankedText +
-          snippet.slice(pasteOffset);
+        const { after: resultP, before: resultShiftP } =
+          characterwisePasteResults(snippet, pasteOffset, yankedText);
         return {
           yankFrom,
           yankTo,
@@ -415,38 +462,15 @@ export function generateYankPasteTask(): YankPasteTask {
         // pasteOffset = first char of the target line (user navigates here, presses p)
         const pasteOffset = pasteLine[0];
         const yankedText = snippet.slice(yankFrom, yankTo);
-        const pasteLineStart = pasteLine[0];
-        const pasteLineEnd = pasteLine[1]; // exclusive end = position of \n or doc end
-        const newlineAfterPasteLine = snippet[pasteLineEnd] === '\n';
 
         // 4 accepted results: linewise p/P × characterwise p/P
-        // 1. Linewise p (yy + p): new line below target line
-        let linewiseP: string;
-        if (newlineAfterPasteLine) {
-          linewiseP =
-            snippet.slice(0, pasteLineEnd + 1) +
-            yankedText +
-            '\n' +
-            snippet.slice(pasteLineEnd + 1);
-        } else {
-          linewiseP = snippet + '\n' + yankedText;
-        }
-        // 2. Linewise P (yy + P): new line above target line
-        const linewiseShiftP =
-          snippet.slice(0, pasteLineStart) +
-          yankedText +
-          '\n' +
-          snippet.slice(pasteLineStart);
-        // 3. Characterwise p (after pasteOffset)
-        const charP =
-          snippet.slice(0, pasteOffset + 1) +
-          yankedText +
-          snippet.slice(pasteOffset + 1);
-        // 4. Characterwise P (before pasteOffset)
-        const charShiftP =
-          snippet.slice(0, pasteOffset) +
-          yankedText +
-          snippet.slice(pasteOffset);
+        const { below: linewiseP, above: linewiseShiftP } =
+          linewisePasteResults(snippet, pasteLine, yankedText);
+        const { after: charP, before: charShiftP } = characterwisePasteResults(
+          snippet,
+          pasteOffset,
+          yankedText
+        );
 
         return {
           yankFrom,
@@ -483,14 +507,8 @@ export function generateYankPasteTask(): YankPasteTask {
             Math.floor(Math.random() * validPasteOffsets.length)
           ]!;
         // p (after cursor) and P (before cursor)
-        const resultP =
-          snippet.slice(0, pasteOffset + 1) +
-          yankedText +
-          snippet.slice(pasteOffset + 1);
-        const resultShiftP =
-          snippet.slice(0, pasteOffset) +
-          yankedText +
-          snippet.slice(pasteOffset);
+        const { after: resultP, before: resultShiftP } =
+          characterwisePasteResults(snippet, pasteOffset, yankedText);
         return {
           yankFrom,
           yankTo,
@@ -506,17 +524,24 @@ export function generateYankPasteTask(): YankPasteTask {
     throw new Error('No yank strategies available for this snippet');
   }
 
-  const chosen = strategies[Math.floor(Math.random() * strategies.length)]!;
+  const usable = keepAllowedStrategies(strategies, restriction, 'yank');
+  const chosen = usable[Math.floor(Math.random() * usable.length)]!;
   const { yankFrom, yankTo, pasteOffset, expectedResults, linewise } =
     chosen.execute();
   const yankedText = snippet.slice(yankFrom, yankTo);
 
+  // `Y` is always offered for line yanks: it does what `yy` does in one key, so regular
+  // tasks should recommend it too. The YANK_LINE featured task still measures `Y`
+  // against `yy` and shows the hint (featuredYankPasteTask.ts).
+  const startOffset = pickRandomTaskStartOffset(snippet);
   const yankPasteRecommendation = getRecommendedYankPasteSequence(
     snippetData,
     chosen.name,
     yankFrom,
     yankTo,
-    pasteOffset
+    pasteOffset,
+    startOffset,
+    { featuredFamilies: ['YANK_LINE'] }
   );
 
   return {
@@ -532,6 +557,7 @@ export function generateYankPasteTask(): YankPasteTask {
     yankedText,
     strategy: chosen.name,
     ...(linewise ? { linewise: true } : {}),
+    startOffset,
     ...(yankPasteRecommendation
       ? {
           recommendedSequence: yankPasteRecommendation.recommendedSequence,
@@ -542,15 +568,15 @@ export function generateYankPasteTask(): YankPasteTask {
 }
 
 export function generateYankPasteTasks(count: number): Task[] {
-  return Array.from({ length: count }, generateYankPasteTask);
+  return Array.from({ length: count }, () => generateYankPasteTask());
 }
 
 export function generatePositionTasks(count: number): Task[] {
-  return Array.from({ length: count }, generatePositionTask);
+  return Array.from({ length: count }, () => generatePositionTask());
 }
 
 export function generateDeleteTasks(count: number): Task[] {
-  return Array.from({ length: count }, generateDeleteTask);
+  return Array.from({ length: count }, () => generateDeleteTask());
 }
 
 /**

@@ -6,7 +6,7 @@
  * on Google's deferred JS rendering, and correct unfurls in Slack/Discord/
  * iMessage, none of which run JS at all.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -22,7 +22,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 const buildDir = resolve(here, '../build');
 const template = readFileSync(resolve(buildDir, 'index.html'), 'utf-8');
 
-/** '/' -> index.html, '/practice' -> practice.html */
+/**
+ * '/' -> index.html, '/practice' -> practice.html,
+ * '/practice/vim-y-yank-line' -> practice/vim-y-yank-line.html
+ */
 function outputFileFor(route: PublicRoute): string {
   return route === '/' ? 'index.html' : `${route.slice(1)}.html`;
 }
@@ -40,6 +43,7 @@ for (const route of PUBLIC_ROUTES) {
   const body = isHeadOnlyRoute(route) ? '' : renderRoute(route);
   const html = injectMeta(template, route, body);
   const file = resolve(buildDir, outputFileFor(route));
+  mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, html, 'utf-8');
   console.log(
     `prerendered ${route} (${body ? 'full' : 'head only'}) -> ${file}`

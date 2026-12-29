@@ -24,6 +24,8 @@ export const colors = {
   warning: '#fbbf24',
 
   textPrimary: '#f1f5f9',
+  /** Small body text that must stay readable, e.g. the practice Focus buttons. */
+  textBody: '#cbd5e1',
   textSecondary: '#94a3b8',
   textMuted: '#64748b',
 

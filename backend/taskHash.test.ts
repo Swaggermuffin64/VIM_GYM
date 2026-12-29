@@ -58,6 +58,52 @@ describe('taskContentHash', () => {
   it('is 64 lowercase hex chars', () => {
     expect(taskContentHash(baseTask)).toMatch(/^[0-9a-f]{64}$/);
   });
+
+  it('hashes a task without featuredKey exactly as it did before featured keys existed', () => {
+    // Pinned value computed before the featuredKey handling was added.
+    expect(taskContentHash(baseTask)).toBe(
+      'af87302bb9333acefcbc0d1f464f2f7416c643d63c1bac9b0952207223457cf6'
+    );
+  });
+
+  describe('featuredKey', () => {
+    const featuredTask: PositionTask = {
+      ...baseTask,
+      featuredKey: {
+        family: 'LINE_FIRST_CHAR',
+        keys: ['+', '-'],
+        hint: 'Try + and -',
+        keystrokesSaved: 2,
+      },
+    };
+
+    it('ignores solver-derived keystrokesSaved and display copy (hint, keys)', () => {
+      const reworded: PositionTask = {
+        ...featuredTask,
+        featuredKey: {
+          family: 'LINE_FIRST_CHAR',
+          keys: ['+'],
+          hint: 'Completely different copy',
+          keystrokesSaved: 5,
+        },
+      };
+      expect(taskContentHash(reworded)).toBe(taskContentHash(featuredTask));
+    });
+
+    it('differs when the family differs', () => {
+      const otherFamily: PositionTask = {
+        ...featuredTask,
+        featuredKey: { ...featuredTask.featuredKey!, family: 'FILE_EDGES' },
+      };
+      expect(taskContentHash(otherFamily)).not.toBe(
+        taskContentHash(featuredTask)
+      );
+    });
+
+    it('differs from the same task without a featuredKey', () => {
+      expect(taskContentHash(featuredTask)).not.toBe(taskContentHash(baseTask));
+    });
+  });
 });
 
 describe('optimalKeystrokeCountForTask', () => {

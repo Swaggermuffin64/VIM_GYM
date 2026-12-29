@@ -138,6 +138,21 @@ describe('public routes when logged out', () => {
   });
 });
 
+describe('practice focus routes', () => {
+  // The explainer itself is covered by the prerender and Ready screen tests; here the
+  // session component is stubbed, so this checks only that each path is routed.
+  it('renders the practice session at each focus page', async () => {
+    const { PRACTICE_FOCUS_ROUTES } =
+      await import('./practice/practiceFocusRoutes');
+    for (const route of PRACTICE_FOCUS_ROUTES) {
+      renderAt(route.path);
+      expect(await screen.findByText('RACE SESSION')).toBeDefined();
+      expect(window.location.pathname).toBe(route.path);
+      cleanup();
+    }
+  });
+});
+
 describe('public routes when logged in', () => {
   beforeEach(() => {
     authState.session = FAKE_SESSION;

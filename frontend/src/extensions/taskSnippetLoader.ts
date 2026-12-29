@@ -20,6 +20,7 @@ import {
   TransactionSpec,
 } from '@codemirror/state';
 import { history } from '@codemirror/commands';
+import type { Task } from '../types/task';
 import { allowReset, setUndoBarrier } from './readOnlyNavigation';
 
 const taskUndoHistoryCompartment = new Compartment();
@@ -46,20 +47,32 @@ export function clearTaskUndoHistory(editor: TaskEditor): void {
 }
 
 /**
- * Replace the whole document with `snippet`, move the cursor to the start,
- * and clear undo history so nothing from the previous task can be undone
+ * Replace the whole document with `snippet`, move the cursor to
+ * `cursorOffset` (default: the start), and clear undo history so nothing from the previous task can be undone
  * into it. `effects` are applied in the same transaction as the swap.
  */
 export function loadTaskSnippet(
   editor: TaskEditor,
   snippet: string,
-  effects: StateEffect<unknown>[] = []
+  effects: StateEffect<unknown>[] = [],
+  cursorOffset = 0
 ): void {
   clearTaskUndoHistory(editor);
   editor.dispatch({
     changes: { from: 0, to: editor.state.doc.length, insert: snippet },
-    selection: { anchor: 0 },
+    selection: { anchor: cursorOffset },
     effects: [allowReset.of(true), setUndoBarrier.of(true), ...effects],
     annotations: Transaction.addToHistory.of(false),
   });
+}
+
+/**
+ * Where the cursor should start for a task: its `startOffset`, a random spot the
+ * backend picks for every task type (tasks stored before that have none and
+ * begin at the top of the snippet). Every
+ * place that loads a task (practice, multiplayer, summary sandbox) passes this
+ * to `loadTaskSnippet` so replays start from the same cursor as the live run.
+ */
+export function getTaskStartCursorOffset(task: Task): number {
+  return task.startOffset ?? 0;
 }

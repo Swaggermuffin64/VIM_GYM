@@ -65,6 +65,97 @@ describe('practice Ready screen for a visitor', () => {
     expect(await screen.findByText('LOGIN PAGE')).toBeDefined();
   });
 
+  it('picks the focus in place of the old what-to-expect card', async () => {
+    AUTH.session = null;
+    renderPractice();
+    const allKeys = await screen.findByRole('link', { name: /All keys/ });
+    expect(allKeys.getAttribute('aria-current')).toBe('page');
+    expect(screen.queryByText('What to expect')).toBeNull();
+  });
+
+  it('shows no subtitle under the Practice heading', async () => {
+    AUTH.session = null;
+    renderPractice();
+    const title = await screen.findByRole('heading', {
+      level: 1,
+      name: 'Practice',
+    });
+    expect(title.nextElementSibling?.tagName).not.toBe('P');
+    expect(screen.queryByText(/10 tasks on real code/)).toBeNull();
+  });
+
+  it('shows the settings under a Config heading, above the button', async () => {
+    AUTH.session = null;
+    renderPractice();
+    const button = await screen.findByText('Sign in to start');
+    const config = screen.getByRole('heading', { name: 'Config' });
+    const toggle = screen.getByLabelText('Toggle relative line numbers');
+    const follows = Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(config.compareDocumentPosition(toggle) & follows).toBeTruthy();
+    expect(toggle.compareDocumentPosition(button) & follows).toBeTruthy();
+  });
+
+  it('pre-selects the key on a focused key page', async () => {
+    AUTH.session = null;
+    const { RaceSessionPage } = await import('./PracticeEditor');
+    const { buildFocusedPracticeConfig } =
+      await import('./focusedPracticeConfig');
+    const { PRACTICE_FOCUS_ROUTES } =
+      await import('../../practice/practiceFocusRoutes');
+    const percent = PRACTICE_FOCUS_ROUTES.find(
+      (route) => route.path === '/practice/vim-percent-match-bracket'
+    )!;
+    render(
+      <MemoryRouter>
+        <RaceSessionPage config={buildFocusedPracticeConfig(percent)} />
+      </MemoryRouter>
+    );
+    const link = await screen.findByRole('link', {
+      name: new RegExp(percent.whatItDoes),
+    });
+    expect(link.getAttribute('aria-current')).toBe('page');
+
+    // SEO: the explainer stays on the menu (Google indexes the rendered page),
+    // between the Focus grid and the Config settings.
+    const about = screen.getByRole('region', { name: 'About %' });
+    const focusGrid = screen.getByRole('navigation', {
+      name: 'Practice focus',
+    });
+    const config = screen.getByRole('heading', { name: 'Config' });
+    const follows = Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(focusGrid.compareDocumentPosition(about) & follows).toBeTruthy();
+    expect(about.compareDocumentPosition(config) & follows).toBeTruthy();
+  });
+
+  it('explains the key under Keys Pressed during a focused session', async () => {
+    AUTH.session = { access_token: 'tok' } as Session;
+    const { RaceSessionPage } = await import('./PracticeEditor');
+    const { buildFocusedPracticeConfig } =
+      await import('./focusedPracticeConfig');
+    const { PRACTICE_FOCUS_ROUTES } =
+      await import('../../practice/practiceFocusRoutes');
+    const percent = PRACTICE_FOCUS_ROUTES.find(
+      (route) => route.path === '/practice/vim-percent-match-bracket'
+    )!;
+    render(
+      <MemoryRouter>
+        <RaceSessionPage config={buildFocusedPracticeConfig(percent)} />
+      </MemoryRouter>
+    );
+    const ready = await screen.findByText('Ready');
+    await waitFor(() =>
+      expect((ready as HTMLButtonElement).disabled).toBe(false)
+    );
+    fireEvent.click(ready);
+
+    const keysPressed = await screen.findByText('Keys Pressed (Current Task)');
+    const about = screen.getByRole('region', { name: 'About %' });
+    expect(
+      keysPressed.compareDocumentPosition(about) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
   it('labels the button Ready for a member', async () => {
     AUTH.session = { access_token: 'tok' } as Session;
     renderPractice();
@@ -89,9 +180,70 @@ describe('practice sidebar with the inline cheatsheet open', () => {
 
     const keysPressed = await screen.findByText('Keys Pressed (Current Task)');
     const cheatSheet = await screen.findByText('Basic Cheat Sheet');
+    // Mixed practice has no single key to explain.
+    expect(screen.queryByRole('region', { name: /^About / })).toBeNull();
     expect(
       keysPressed.compareDocumentPosition(cheatSheet) &
         Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
+  });
+});
+
+describe('practice Ready screen load errors', () => {
+  it('shows the message of an error meant for players', async () => {
+    const { RaceSessionPage } = await import('./PracticeEditor');
+    const { UserFacingLoadError } =
+      await import('../../racing/raceSessionConfig');
+    AUTH.session = null;
+    render(
+      <MemoryRouter>
+        <RaceSessionPage
+          config={{
+            mode: 'practice',
+            title: 'T',
+            subtitle: 'S',
+            summaryTitle: 'R',
+            showTaskBreakdown: true,
+            fetchSession: async () => {
+              throw new UserFacingLoadError('Still warming up, try again.');
+            },
+            submitCompletion: async () => null,
+            allowNewTasks: true,
+            allowSameTasksReplay: true,
+          }}
+        />
+      </MemoryRouter>
+    );
+    expect(
+      await screen.findByText('Still warming up, try again.')
+    ).toBeDefined();
+  });
+});
+
+describe('practice Ready screen load errors in a dev build', () => {
+  it('shows the underlying error under the generic message', async () => {
+    const { RaceSessionPage } = await import('./PracticeEditor');
+    AUTH.session = null;
+    render(
+      <MemoryRouter>
+        <RaceSessionPage
+          config={{
+            mode: 'practice',
+            title: 'T',
+            subtitle: 'S',
+            summaryTitle: 'R',
+            showTaskBreakdown: true,
+            fetchSession: async () => {
+              throw new Error('Server responded with 500');
+            },
+            submitCompletion: async () => null,
+            allowNewTasks: true,
+            allowSameTasksReplay: true,
+          }}
+        />
+      </MemoryRouter>
+    );
+    expect(await screen.findByText('Failed to load tasks')).toBeDefined();
+    expect(screen.getByText('Server responded with 500')).toBeDefined();
   });
 });

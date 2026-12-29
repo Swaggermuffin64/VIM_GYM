@@ -1,6 +1,9 @@
+import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import HomePage from './pages/home';
 import PracticeEditor from './pages/practice';
+import PracticeFocusPage from './pages/practiceFocus';
+import { PRACTICE_FOCUS_ROUTES } from './practice/practiceFocusRoutes';
 import MultiplayerPage from './pages/multiplayer';
 import About from './pages/about';
 import Login from './pages/login';
@@ -46,6 +49,20 @@ const previewRoutes = Object.entries(
 });
 
 /* ------------------------------------------------------------------ */
+/*  Featured key lab (dev only)                                       */
+/* ------------------------------------------------------------------ */
+
+/**
+ * `/featured-lab`: play tasks for one featured-key family at a time with the
+ * recommended sequence showing (see pages/featuredLab.tsx). Dev builds only;
+ * the backend serves its routes only outside production too. In production
+ * builds `import.meta.env.DEV` is false, so the import is dropped entirely.
+ */
+const FeaturedLabPage = import.meta.env.DEV
+  ? React.lazy(() => import('./pages/featuredLab'))
+  : null;
+
+/* ------------------------------------------------------------------ */
 /*  Router                                                            */
 /* ------------------------------------------------------------------ */
 
@@ -64,6 +81,13 @@ function App() {
         <Route path="/about" element={<About />} />
         {/* Public marketing view; the page gates the editor itself. */}
         <Route path="/practice" element={<PracticeEditor />} />
+        {PRACTICE_FOCUS_ROUTES.map((route) => (
+          <Route
+            key={route.path}
+            path={route.path}
+            element={<PracticeFocusPage route={route} />}
+          />
+        ))}
         {/* Public: share links land here; the page gates Start itself. */}
         <Route path="/daily" element={<DailyRoute />} />
         {/* Public marketing view; the page gates the game itself. */}
@@ -95,6 +119,16 @@ function App() {
         />
         {/* Keep old route for backwards compatibility */}
         <Route path="/vim-editor" element={<PracticeEditor />} />
+        {FeaturedLabPage && (
+          <Route
+            path="/featured-lab"
+            element={
+              <React.Suspense fallback={null}>
+                <FeaturedLabPage />
+              </React.Suspense>
+            }
+          />
+        )}
       </Routes>
       <BadgeToast />
     </Router>

@@ -7,6 +7,8 @@ import About from './pages/about';
 import PrivacyPolicy from './pages/privacy';
 import TermsOfService from './pages/terms';
 import type { BodyPrerenderedRoute } from './seo/routeMeta';
+import { PRACTICE_FOCUS_ROUTES } from './practice/practiceFocusRoutes';
+import { PracticeFocusLayout } from './pages/practice/PracticeFocusLayout';
 
 /**
  * The public component tree, rendered without AuthProvider.
@@ -18,6 +20,15 @@ import type { BodyPrerenderedRoute } from './seo/routeMeta';
  * HEAD_ONLY_ROUTES and get metadata only.
  */
 const VIEWS: Record<BodyPrerenderedRoute, () => ReactElement> = {
+  ...(Object.fromEntries(
+    PRACTICE_FOCUS_ROUTES.map((route) => [
+      route.path,
+      () => <PracticeFocusLayout route={route} />,
+    ])
+  ) as Record<
+    (typeof PRACTICE_FOCUS_ROUTES)[number]['path'],
+    () => ReactElement
+  >),
   '/': () => <HomeMenu />,
   '/multiplayer': () => <SignedOutLobby />,
   '/about': () => <About />,

@@ -17,6 +17,7 @@ import {
 } from '../../utils/keyFormatting';
 import type { PlayerTaskAverages } from '../../utils/taskSummaries';
 import { useAuth } from '../../contexts/AuthContext';
+import { FeaturedKeyCallout } from '../../components/FeaturedKeyCallout';
 import { Lobby } from '../../components/Lobby';
 import { WaitingRoom } from '../../components/WaitingRoom';
 import { RaceCountdown } from '../../components/RaceCountdown';
@@ -38,7 +39,10 @@ import {
   setYankPasteConfirmed,
   setAllowedPasteResults,
 } from '../../extensions/readOnlyNavigation';
-import { loadTaskSnippet } from '../../extensions/taskSnippetLoader';
+import {
+  getTaskStartCursorOffset,
+  loadTaskSnippet,
+} from '../../extensions/taskSnippetLoader';
 import {
   VimRaceEditor,
   VimRaceEditorHandle,
@@ -568,7 +572,12 @@ const MultiplayerGame: React.FC = () => {
     yankConfirmedRef.current = false;
     lastRegisterValueRef.current = '';
 
-    loadTaskSnippet(view, gameState.task.codeSnippet);
+    loadTaskSnippet(
+      view,
+      gameState.task.codeSnippet,
+      [],
+      getTaskStartCursorOffset(gameState.task)
+    );
 
     if (gameState.task.type === 'navigate') {
       view.dispatch({
@@ -961,7 +970,12 @@ const MultiplayerGame: React.FC = () => {
     Vim.getRegisterController().unnamedRegister.clear();
 
     // Replace doc for every new task with a fresh undo stack.
-    loadTaskSnippet(view, gameState.task.codeSnippet);
+    loadTaskSnippet(
+      view,
+      gameState.task.codeSnippet,
+      [],
+      getTaskStartCursorOffset(gameState.task)
+    );
     currentTaskIdRef.current = gameState.task.id;
 
     // Clear any active search highlighting from /, *, # between tasks.
@@ -1014,7 +1028,12 @@ const MultiplayerGame: React.FC = () => {
     lastRegisterValueRef.current = '';
     Vim.getRegisterController().unnamedRegister.clear();
 
-    loadTaskSnippet(view, gameState.task.codeSnippet);
+    loadTaskSnippet(
+      view,
+      gameState.task.codeSnippet,
+      [],
+      getTaskStartCursorOffset(gameState.task)
+    );
 
     if (gameState.task.type === 'navigate') {
       view.dispatch({
@@ -1155,6 +1174,7 @@ const MultiplayerGame: React.FC = () => {
             <div style={styles.taskDescription}>
               {gameState.task.description}
             </div>
+            <FeaturedKeyCallout hint={gameState.task.featuredKey} />
             <div style={styles.taskProgressInlineRow}>
               <span>Tasks Completed</span>
               <span style={{ color: colors.primaryLight }}>

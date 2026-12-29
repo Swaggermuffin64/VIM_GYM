@@ -269,3 +269,83 @@ describe('POST /api/leaderboard/session', () => {
     });
   });
 });
+
+/** Submits a finished practice run the way the client does, at the timing floor. */
+async function submitPracticeRun(body: PracticeResponse) {
+  return fetch(`${base}/api/leaderboard/session`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${aliceToken()}`,
+    },
+    body: JSON.stringify({
+      play_mode: 'practice',
+      duration_ms: body.tasks.length * 250 + 100,
+      tasks: body.tasks,
+      game_id: body.gameId,
+    }),
+  });
+}
+
+async function leaderboardRowCount(): Promise<number> {
+  const r = await db.query('SELECT count(*)::int AS n FROM leaderboard_runs');
+  return r.rows[0].n;
+}
+
+// Regression (final review): a 5-second single-key drill ranked #1 on the practice
+// leaderboard. Focused runs count toward stats but are never ranked.
+describe('focused key practice runs', () => {
+  it('finish their game for stats but add no leaderboard row', async () => {
+    const practice = await fetch(
+      `${base}/api/task/practice/featured?family=FILE_EDGES`,
+      { headers: { Authorization: `Bearer ${aliceToken()}` } }
+    );
+    const body = (await practice.json()) as PracticeResponse;
+    expect(body.gameId).toBeGreaterThan(0);
+    const rowsBefore = await leaderboardRowCount();
+
+    const res = await submitPracticeRun(body);
+    expect(res.status, await res.clone().text()).toBe(200);
+    expect(await res.json()).toMatchObject({
+      persisted: false,
+      reason: 'focused_practice',
+    });
+
+    const finished = await eventually(async () => {
+      const r = await db.query('SELECT finished_at FROM games WHERE id = $1', [
+        body.gameId,
+      ]);
+      return r.rows[0]?.finished_at ?? null;
+    });
+    expect(finished).not.toBeNull();
+    expect(await leaderboardRowCount()).toBe(rowsBefore);
+  });
+
+  it('keep strategy focus drills (e.g. delete around brackets) unranked too', async () => {
+    const practice = await fetch(
+      `${base}/api/task/practice/strategy?focus=DELETE_AROUND_BRACKETS`,
+      { headers: { Authorization: `Bearer ${aliceToken()}` } }
+    );
+    const body = (await practice.json()) as PracticeResponse;
+    expect(body.gameId).toBeGreaterThan(0);
+    const rowsBefore = await leaderboardRowCount();
+
+    const res = await submitPracticeRun(body);
+    expect(await res.json()).toMatchObject({
+      persisted: false,
+      reason: 'focused_practice',
+    });
+    expect(await leaderboardRowCount()).toBe(rowsBefore);
+  });
+
+  it('leave mixed practice runs ranked', async () => {
+    const practice = await fetch(`${base}/api/task/practice`, {
+      headers: { Authorization: `Bearer ${aliceToken()}` },
+    });
+    const body = (await practice.json()) as PracticeResponse;
+    const rowsBefore = await leaderboardRowCount();
+    const res = await submitPracticeRun(body);
+    expect(await res.json()).toMatchObject({ persisted: true });
+    expect(await leaderboardRowCount()).toBe(rowsBefore + 1);
+  });
+});

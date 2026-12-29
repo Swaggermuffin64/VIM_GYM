@@ -64,4 +64,143 @@ export const CODE_SNIPPETS_RAW: string[] = [
     }
     return prev;
 }`,
+
+  `fn word_counts(text: &str) -> HashMap<String, usize> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        let key = word.to_lowercase();
+        *counts.entry(key).or_insert(0) += 1;
+    }
+    counts
+}`,
+
+  `fn is_palindrome(text: &str) -> bool {
+    let bytes = text.as_bytes();
+    let mut left = 0;
+    let mut right = bytes.len();
+    while left < right {
+        right -= 1;
+        if bytes[left] != bytes[right] {
+            return false;
+        }
+        left += 1;
+    }
+    true
+}`,
+
+  `fn neighbors(grid: &[Vec<u8>], r: usize, c: usize) -> u8 {
+    let mut total = 0;
+    for dr in [-1, 0, 1] {
+        for dc in [-1, 0, 1] {
+            if dr == 0 && dc == 0 {
+                continue;
+            }
+            let (nr, nc) = (r as i32 + dr, c as i32 + dc);
+            if nr < 0 || nc < 0 {
+                continue;
+            }
+            if let Some(row) = grid.get(nr as usize) {
+                total += row.get(nc as usize).unwrap_or(&0);
+            }
+        }
+    }
+    total
+}`,
+
+  `struct Stack {
+    items: Vec<i32>,
+}
+impl Stack {
+    fn push(&mut self, value: i32) {
+        self.items.push(value);
+    }
+    fn pop(&mut self) -> Option<i32> {
+        self.items.pop()
+    }
+    fn peek(&self) -> Option<&i32> {
+        self.items.last()
+    }
+    fn is_empty(&self) -> bool {
+        self.items.is_empty()
+    }
+}`,
+
+  `fn gcd(mut a: u64, mut b: u64) -> u64 {
+    while b != 0 {
+        let rest = a % b;
+        a = b;
+        b = rest;
+    }
+    a
+}
+fn lcm(a: u64, b: u64) -> u64 {
+    a / gcd(a, b) * b
+}`,
+
+  `public int[] twoSum(int[] nums, int target) {
+    Map<Integer, Integer> seen = new HashMap<>();
+    for (int i = 0; i < nums.length; i++) {
+        int need = target - nums[i];
+        if (seen.containsKey(need)) {
+            return new int[] { seen.get(need), i };
+        }
+        seen.put(nums[i], i);
+    }
+    return new int[0];
+}`,
+
+  `public static int maxSubarray(int[] values) {
+    int best = values[0];
+    int current = values[0];
+    for (int i = 1; i < values.length; i++) {
+        current = Math.max(values[i], current + values[i]);
+        best = Math.max(best, current);
+    }
+    return best;
+}`,
+
+  `static int[][] multiply(int[][] a, int[][] b) {
+    int n = a.length, m = b[0].length, k = b.length;
+    int[][] result = new int[n][m];
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < m; j++) {
+            int sum = 0;
+            for (int x = 0; x < k; x++) {
+                sum += a[i][x] * b[x][j];
+            }
+            result[i][j] = sum;
+        }
+    }
+    return result;
+}`,
+
+  `private long[] memo = new long[91];
+long fib(int n) {
+    if (n < 2) {
+        return n;
+    }
+    if (memo[n] == 0) {
+        memo[n] = fib(n - 1) + fib(n - 2);
+    }
+    return memo[n];
+}`,
+
+  `static int[] merge(int[] left, int[] right) {
+    int[] out = new int[left.length + right.length];
+    int i = 0, j = 0, k = 0;
+    while (i < left.length && j < right.length) {
+        if (left[i] <= right[j]) {
+            out[k++] = left[i++];
+        } else {
+            out[k++] = right[j++];
+        }
+    }
+    while (i < left.length) {
+        out[k++] = left[i++];
+    }
+    while (j < right.length) {
+        out[k++] = right[j++];
+    }
+    return out;
+}`,
 ];

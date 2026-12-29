@@ -115,8 +115,16 @@ describe('practice Ready screen for a visitor', () => {
     });
     expect(link.getAttribute('aria-current')).toBe('page');
 
-    // The explainer belongs to gameplay, not the menu.
-    expect(screen.queryByRole('region', { name: 'About %' })).toBeNull();
+    // SEO: the explainer stays on the menu (Google indexes the rendered page),
+    // between the Focus grid and the Config settings.
+    const about = screen.getByRole('region', { name: 'About %' });
+    const focusGrid = screen.getByRole('navigation', {
+      name: 'Practice focus',
+    });
+    const config = screen.getByRole('heading', { name: 'Config' });
+    const follows = Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(focusGrid.compareDocumentPosition(about) & follows).toBeTruthy();
+    expect(about.compareDocumentPosition(config) & follows).toBeTruthy();
   });
 
   it('explains the key under Keys Pressed during a focused session', async () => {

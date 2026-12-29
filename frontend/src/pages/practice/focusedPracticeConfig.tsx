@@ -32,6 +32,9 @@ export function buildFocusedPracticeConfig(
     renderGameplayNotes: () => (
       <PracticeFocusExplainer route={route} placement="sidebar" />
     ),
+    renderMenuNotes: () => (
+      <PracticeFocusExplainer route={route} placement="menu" />
+    ),
     renderFocusPicker: () => <PracticeFocusPicker selectedPath={route.path} />,
   };
 }

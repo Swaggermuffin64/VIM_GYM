@@ -863,7 +863,31 @@ const styles: Record<string, React.CSSProperties> = {
     boxShadow: `0 0 20px ${colors.primaryGlow}`,
     marginBottom: '12px',
   },
-  compactSettingsSection: { marginBottom: '28px' },
+  // Config heading and its checkboxes on one row.
+  compactSettingsSection: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '28px',
+    flexWrap: 'wrap' as const,
+    marginBottom: '16px',
+  },
+  // The practice menu: wide enough for a three-column Focus grid, and short enough
+  // (smaller title, less padding) to fit a laptop screen without scrolling.
+  // width 100%: the centring parent would otherwise shrink it to one column.
+  practiceMenuContainer: {
+    width: '100%',
+    maxWidth: '980px',
+    padding: '8px 24px 24px',
+    boxSizing: 'border-box' as const,
+  },
+  practiceMenuTitle: { fontSize: '40px', margin: '0 0 12px' },
+  // About one card wide, centred, rather than spanning all three columns.
+  practiceMenuButton: {
+    display: 'block',
+    maxWidth: '320px',
+    marginLeft: 'auto',
+    marginRight: 'auto',
+  },
   compactSettings: {
     display: 'flex',
     gap: '32px',
@@ -872,7 +896,7 @@ const styles: Record<string, React.CSSProperties> = {
   backLink: {
     background: 'transparent',
     border: 'none',
-    padding: '8px',
+    padding: '4px 8px',
     fontSize: '13px',
     color: colors.textMuted,
     cursor: 'pointer',
@@ -1714,6 +1738,10 @@ export const RaceSessionPage: React.FC<RaceSessionPageProps> = ({
   };
 
   const taskDisplay = getTaskTypeDisplay(currentTask);
+  // On the practice menu the Ready/Retry button is about one card wide, not full width.
+  const readyButtonWidth = config.renderFocusPicker
+    ? styles.practiceMenuButton
+    : {};
   const useDockedCheatSheet =
     showCheatSheet && !isSessionComplete && canDockCheatSheet;
 
@@ -1727,8 +1755,20 @@ export const RaceSessionPage: React.FC<RaceSessionPageProps> = ({
         <div style={styles.readyMainContent}>
           <div style={styles.bgGlow1} />
           <div style={styles.bgGlow2} />
-          <div style={styles.readyContainer}>
-            <h1 style={styles.readyTitle}>{config.title}</h1>
+          <div
+            style={{
+              ...styles.readyContainer,
+              ...(config.renderFocusPicker ? styles.practiceMenuContainer : {}),
+            }}
+          >
+            <h1
+              style={{
+                ...styles.readyTitle,
+                ...(config.renderFocusPicker ? styles.practiceMenuTitle : {}),
+              }}
+            >
+              {config.title}
+            </h1>
             {config.subtitle && (
               <p style={styles.readySubtitle}>{config.subtitle}</p>
             )}
@@ -1788,9 +1828,10 @@ export const RaceSessionPage: React.FC<RaceSessionPageProps> = ({
               </div>
             )}
 
+            {config.renderMenuNotes?.()}
             {config.renderFocusPicker && (
               <section style={styles.compactSettingsSection}>
-                <PracticeMenuHeading>Config</PracticeMenuHeading>
+                <PracticeMenuHeading inline>Config</PracticeMenuHeading>
                 <div style={styles.compactSettings}>
                   <button
                     type="button"
@@ -1837,7 +1878,7 @@ export const RaceSessionPage: React.FC<RaceSessionPageProps> = ({
                   )}
                 </div>
                 <button
-                  style={styles.readyButton}
+                  style={{ ...styles.readyButton, ...readyButtonWidth }}
                   onClick={() => void fetchSession()}
                   disabled={isLoadingTasks}
                 >
@@ -1848,6 +1889,7 @@ export const RaceSessionPage: React.FC<RaceSessionPageProps> = ({
               <button
                 style={{
                   ...styles.readyButton,
+                  ...readyButtonWidth,
                   ...(isLoadingTasks || tasks.length === 0
                     ? { opacity: 0.5, cursor: 'not-allowed' }
                     : {}),

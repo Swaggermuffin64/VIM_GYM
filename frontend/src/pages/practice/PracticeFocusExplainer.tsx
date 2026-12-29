@@ -41,15 +41,18 @@ function WithInlineCode({ text }: { text: string }) {
 
 /**
  * The "about these keys" box of a practice focus page: what the keys do, when they
- * win, and an example. During a session it sits in the gameplay sidebar under Keys
- * Pressed (`placement="sidebar"`); on its own (`placement="page"`) it is what the
- * build-time prerender puts in the page's HTML for search engines. It has no visible
+ * win, and an example. On the practice menu it sits between the Focus grid and Config
+ * (`placement="menu"`), so search engines index it on the rendered page; during a session it sits in the gameplay sidebar under
+ * Keys Pressed (`placement="sidebar"`); on its own (`placement="page"`) it is what the
+ * build-time prerender puts in the page's HTML. It has no visible
  * heading; screen readers announce it as "About <keys>". It imports no editor code, so the build-time prerender can
  * put it in the page's HTML for search engines (see PracticeFocusLayout).
  */
 /** Where the explainer box sits; sets its width, spacing and text size. */
-const PLACEMENT_STYLES: Record<'page' | 'sidebar', React.CSSProperties> = {
+type ExplainerPlacement = 'page' | 'menu' | 'sidebar';
+const PLACEMENT_STYLES: Record<ExplainerPlacement, React.CSSProperties> = {
   page: { maxWidth: '560px', margin: '96px auto', fontSize: '15px' },
+  menu: { marginBottom: '20px', fontSize: '15px' },
   sidebar: { marginTop: '16px', fontSize: '14px' },
 };
 
@@ -58,7 +61,7 @@ export function PracticeFocusExplainer({
   placement = 'page',
 }: {
   route: PracticeFocusRoute;
-  placement?: 'page' | 'sidebar';
+  placement?: ExplainerPlacement;
 }) {
   return (
     <section

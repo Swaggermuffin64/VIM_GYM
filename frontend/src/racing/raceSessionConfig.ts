@@ -33,6 +33,12 @@ export interface RaceSessionConfig {
    * pages: the explainer of the focused keys).
    */
   renderGameplayNotes?(): React.ReactNode;
+  /**
+   * Content shown on the Ready screen between the Focus picker and Config (practice
+   * focus pages: the explainer, kept on the menu so search engines index it on the
+   * rendered page).
+   */
+  renderMenuNotes?(): React.ReactNode;
   /** Ready-screen heading, and the line under it (none on the practice menu). */
   title: string;
   subtitle?: string;

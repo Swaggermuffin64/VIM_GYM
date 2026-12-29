@@ -10,12 +10,13 @@ import { Vim, getCM } from '@replit/codemirror-vim';
 import type { CodeMirrorV } from '@replit/codemirror-vim';
 
 import type { PracticeSummary, Task, TaskSummary } from '../../types/task';
-import { submitPracticeSession } from '../../api/leaderboard';
-import type {
-  RaceSessionConfig,
-  RaceSessionData,
-  RaceCompletionInfo,
+import {
+  UserFacingLoadError,
+  type RaceSessionConfig,
+  type RaceSessionData,
+  type RaceCompletionInfo,
 } from '../../racing/raceSessionConfig';
+import { submitPracticeCompletion } from '../../racing/submitPracticeCompletion';
 import { submitTaskKeystrokes as postTaskKeystrokes } from '../../api/keystrokes';
 import { useAuth } from '../../contexts/AuthContext';
 import type {
@@ -1330,7 +1331,9 @@ export const RaceSessionPage: React.FC<RaceSessionPageProps> = ({
     } catch (error) {
       console.error('Failed to fetch session:', error);
       setLoadError(
-        error instanceof Error ? error.message : 'Failed to load tasks'
+        error instanceof UserFacingLoadError
+          ? error.message
+          : 'Failed to load tasks'
       );
     } finally {
       isFetchingPracticeSessionRef.current = false;
@@ -1781,7 +1784,7 @@ export const RaceSessionPage: React.FC<RaceSessionPageProps> = ({
                     fontFamily: '"JetBrains Mono", monospace',
                   }}
                 >
-                  Failed to load tasks
+                  {loadError}
                 </div>
                 <button
                   style={styles.readyButton}
@@ -2135,18 +2138,7 @@ const practiceConfig: RaceSessionConfig = {
     const data = (await response.json()) as PracticeSessionResponse;
     return { tasks: data.tasks, gameId: data.gameId ?? null };
   },
-  submitCompletion: async ({ accessToken, durationMs, tasks, gameId }) => {
-    if (!accessToken) return null;
-    const result = await submitPracticeSession({
-      accessToken,
-      durationMs,
-      tasks,
-      gameId,
-    });
-    return result.status === 'recorded'
-      ? { kind: 'practice', ranks: result.ranks }
-      : null;
-  },
+  submitCompletion: submitPracticeCompletion,
   allowNewTasks: true,
   allowSameTasksReplay: true,
 };

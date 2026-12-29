@@ -75,3 +75,15 @@ export interface RaceSessionConfig {
     isAwaitingCompletionInfo: boolean
   ): React.ReactNode;
 }
+
+/**
+ * A session-load failure whose message is written for players (e.g. "still warming
+ * up, try again"). The Ready screen shows its message; any other error shows the
+ * generic "Failed to load tasks".
+ */
+export class UserFacingLoadError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'UserFacingLoadError';
+  }
+}

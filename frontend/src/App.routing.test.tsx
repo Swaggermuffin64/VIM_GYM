@@ -138,6 +138,20 @@ describe('public routes when logged out', () => {
   });
 });
 
+describe('focused key practice routes', () => {
+  it('renders each key page with its explainer', async () => {
+    const { FOCUSED_KEY_ROUTES } = await import('./practice/focusedKeyRoutes');
+    for (const route of FOCUSED_KEY_ROUTES) {
+      renderAt(route.path);
+      expect(
+        await screen.findByRole('heading', { name: `About ${route.keysLabel}` })
+      ).toBeDefined();
+      expect(window.location.pathname).toBe(route.path);
+      cleanup();
+    }
+  });
+});
+
 describe('public routes when logged in', () => {
   beforeEach(() => {
     authState.session = FAKE_SESSION;

@@ -2,6 +2,8 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import HomePage from './pages/home';
 import PracticeEditor from './pages/practice';
+import FocusedKeyPracticePage from './pages/focusedKeyPractice';
+import { FOCUSED_KEY_ROUTES } from './practice/focusedKeyRoutes';
 import MultiplayerPage from './pages/multiplayer';
 import About from './pages/about';
 import Login from './pages/login';
@@ -79,6 +81,13 @@ function App() {
         <Route path="/about" element={<About />} />
         {/* Public marketing view; the page gates the editor itself. */}
         <Route path="/practice" element={<PracticeEditor />} />
+        {FOCUSED_KEY_ROUTES.map((route) => (
+          <Route
+            key={route.path}
+            path={route.path}
+            element={<FocusedKeyPracticePage route={route} />}
+          />
+        ))}
         {/* Public: share links land here; the page gates Start itself. */}
         <Route path="/daily" element={<DailyRoute />} />
         {/* Public marketing view; the page gates the game itself. */}

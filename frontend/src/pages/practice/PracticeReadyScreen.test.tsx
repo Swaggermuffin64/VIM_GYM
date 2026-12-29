@@ -95,3 +95,34 @@ describe('practice sidebar with the inline cheatsheet open', () => {
     ).toBeTruthy();
   });
 });
+
+describe('practice Ready screen load errors', () => {
+  it('shows the message of an error meant for players', async () => {
+    const { RaceSessionPage } = await import('./PracticeEditor');
+    const { UserFacingLoadError } =
+      await import('../../racing/raceSessionConfig');
+    AUTH.session = null;
+    render(
+      <MemoryRouter>
+        <RaceSessionPage
+          config={{
+            mode: 'practice',
+            title: 'T',
+            subtitle: 'S',
+            summaryTitle: 'R',
+            showTaskBreakdown: true,
+            fetchSession: async () => {
+              throw new UserFacingLoadError('Still warming up, try again.');
+            },
+            submitCompletion: async () => null,
+            allowNewTasks: true,
+            allowSameTasksReplay: true,
+          }}
+        />
+      </MemoryRouter>
+    );
+    expect(
+      await screen.findByText('Still warming up, try again.')
+    ).toBeDefined();
+  });
+});

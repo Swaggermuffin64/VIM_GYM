@@ -4,6 +4,15 @@ import path from 'node:path';
 import os from 'node:os';
 import type { Task, PositionTask } from './types.js';
 import { taskContentHash } from './taskHash.js';
+import { resolveTaskPoolMode, type TaskPoolMode } from './taskPoolMode.js';
+import {
+  generateDeleteTasks,
+  generatePositionTasks,
+  generateYankPasteTasks,
+} from './tasks.js';
+
+/** Whether pools fill at startup or tasks generate per request; see taskPoolMode.ts. */
+export const TASK_POOL_MODE: TaskPoolMode = resolveTaskPoolMode(process.env);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -17,14 +26,24 @@ const workerPath = isCompiled
 
 const poolSize = Math.max(2, Math.min(4, os.cpus().length - 1));
 
-const pool = new Piscina({
-  filename: workerPath,
-  minThreads: poolSize,
-  maxThreads: poolSize,
-  maxQueue: 64,
-});
+let workerPool: Piscina | null = null;
 
-console.log(`[TaskPool] Started ${poolSize} worker threads via piscina`);
+/**
+ * The Piscina worker pool, started on first use. On-demand mode never calls this, so it
+ * never needs the compiled worker in dist/.
+ */
+function getWorkerPool(): Piscina {
+  if (!workerPool) {
+    workerPool = new Piscina({
+      filename: workerPath,
+      minThreads: poolSize,
+      maxThreads: poolSize,
+      maxQueue: 64,
+    });
+    console.log(`[TaskPool] Started ${poolSize} worker threads via piscina`);
+  }
+  return workerPool;
+}
 
 // ---------------------------------------------------------------------------
 // Content hashing
@@ -86,11 +105,21 @@ function shuffle<T>(array: T[]): T[] {
 }
 
 /**
- * Pick a random set of tasks from the pre-generated cache.
- * Returns 4 navigate + 4 delete + 2 yank_paste, shuffled.
- * Synchronous — no worker threads, no async, no queue pressure.
+ * Picks one mixed session: 4 navigate + 4 delete + 2 yank_paste, shuffled.
+ * Pregenerated mode draws from the startup cache (no worker threads, no queue pressure);
+ * on-demand mode generates the tasks in-process, which blocks for up to a second or two
+ * and is only used outside production. Synchronous either way.
  */
 export function pickTasksFromCache(): Task[] {
+  if (TASK_POOL_MODE === 'on-demand') {
+    return shuffle(
+      attachContentHashes([
+        ...generatePositionTasks(4),
+        ...generateDeleteTasks(4),
+        ...generateYankPasteTasks(2),
+      ])
+    );
+  }
   if (
     cachedNavigateTasks.length < 4 ||
     cachedDeleteTasks.length < 4 ||
@@ -136,7 +165,9 @@ export async function fillTaskCache(): Promise<void> {
   for (let i = 0; i < CACHE_NAVIGATE_COUNT; i += batchSize) {
     const count = Math.min(batchSize, CACHE_NAVIGATE_COUNT - i);
     const tasks = attachContentHashes(
-      (await pool.run(count, { name: 'generatePositionTasks' })) as Task[]
+      (await getWorkerPool().run(count, {
+        name: 'generatePositionTasks',
+      })) as Task[]
     );
     cachedNavigateTasks.push(...tasks);
   }
@@ -145,7 +176,9 @@ export async function fillTaskCache(): Promise<void> {
   for (let i = 0; i < CACHE_DELETE_COUNT; i += batchSize) {
     const count = Math.min(batchSize, CACHE_DELETE_COUNT - i);
     const tasks = attachContentHashes(
-      (await pool.run(count, { name: 'generateDeleteTasks' })) as Task[]
+      (await getWorkerPool().run(count, {
+        name: 'generateDeleteTasks',
+      })) as Task[]
     );
     cachedDeleteTasks.push(...tasks);
   }
@@ -154,7 +187,9 @@ export async function fillTaskCache(): Promise<void> {
   for (let i = 0; i < CACHE_YANK_PASTE_COUNT; i += batchSize) {
     const count = Math.min(batchSize, CACHE_YANK_PASTE_COUNT - i);
     const tasks = attachContentHashes(
-      (await pool.run(count, { name: 'generateYankPasteTasks' })) as Task[]
+      (await getWorkerPool().run(count, {
+        name: 'generateYankPasteTasks',
+      })) as Task[]
     );
     cachedYankPasteTasks.push(...tasks);
   }
@@ -166,8 +201,13 @@ export async function fillTaskCache(): Promise<void> {
   );
 }
 
-// Start filling the cache immediately on import
-cacheReadyPromise = fillTaskCache();
+// Pregenerated mode starts filling the cache immediately on import; on-demand mode
+// generates per request and is ready at once.
+if (TASK_POOL_MODE === 'pregenerated') {
+  cacheReadyPromise = fillTaskCache();
+} else {
+  cacheReady = true;
+}
 
 // ---------------------------------------------------------------------------
 // Legacy async generators — kept for the single-task practice endpoint
@@ -175,7 +215,7 @@ cacheReadyPromise = fillTaskCache();
 // ---------------------------------------------------------------------------
 
 export async function generatePositionTaskAsync(): Promise<PositionTask> {
-  const task = (await pool.run(null, {
+  const task = (await getWorkerPool().run(null, {
     name: 'generatePositionTask',
   })) as PositionTask;
   return attachContentHashes([task])[0]!;
@@ -184,14 +224,14 @@ export async function generatePositionTaskAsync(): Promise<PositionTask> {
 export async function generatePositionTasksAsync(
   count: number
 ): Promise<Task[]> {
-  const tasks = (await pool.run(count, {
+  const tasks = (await getWorkerPool().run(count, {
     name: 'generatePositionTasks',
   })) as Task[];
   return attachContentHashes(tasks);
 }
 
 export async function generateDeleteTasksAsync(count: number): Promise<Task[]> {
-  const tasks = (await pool.run(count, {
+  const tasks = (await getWorkerPool().run(count, {
     name: 'generateDeleteTasks',
   })) as Task[];
   return attachContentHashes(tasks);
@@ -205,7 +245,7 @@ export async function generateRaceTaskBatchesAsync(
   deleteTasks: Task[];
   yankPasteTasks: Task[];
 }> {
-  const result = (await pool.run(tasksPerType, {
+  const result = (await getWorkerPool().run(tasksPerType, {
     name: 'generateRaceTaskBatches',
   })) as {
     positionTasks: Task[];

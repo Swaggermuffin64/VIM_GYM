@@ -1,7 +1,6 @@
 import type { FeaturedKeyFamily, Task, TaskType } from '../types.js';
-import { CODE_SNIPPIT_OBJECTS } from '../codeSnippets.js';
 import { FEATURED_KEY_FAMILIES } from './featuredKeyFamilies.js';
-import { generateFeaturedTaskForFamily } from './featuredTaskSelector.js';
+import { generateFeaturedTaskBatch } from './featuredTaskBatch.js';
 
 /**
  * Featured-key lab: a dev-only practice mode that serves tasks for one chosen
@@ -12,12 +11,6 @@ import { generateFeaturedTaskForFamily } from './featuredTaskSelector.js';
 
 /** Tasks per lab session, matching a practice session's length. */
 export const FEATURED_LAB_TASK_COUNT = 10;
-
-/**
- * Generation tries per requested task before giving up. Each try picks a random snippet;
- * some families (e.g. `;`) only fit a few snippets, so a session may come back short.
- */
-const GENERATION_TRIES_PER_TASK = 6;
 
 /** One family as listed in the lab's family picker. */
 export interface FeaturedLabFamilySummary {
@@ -49,7 +42,7 @@ export function isFeaturedKeyFamily(
 /**
  * Generates up to `count` tasks that all teach `family`, each on a randomly chosen
  * snippet. Returns fewer when the family rarely finds a worthwhile task (see
- * GENERATION_TRIES_PER_TASK). Includes families the random selector skips, such as
+ * generateFeaturedTaskBatch). Includes families the random selector skips, such as
  * REPEAT_FIND, so they can still be inspected.
  */
 export function generateFeaturedLabTasks(
@@ -57,14 +50,5 @@ export function generateFeaturedLabTasks(
   count: number = FEATURED_LAB_TASK_COUNT,
   random: () => number = Math.random
 ): Task[] {
-  const tasks: Task[] = [];
-  const maxTries = count * GENERATION_TRIES_PER_TASK;
-  for (let tries = 0; tries < maxTries && tasks.length < count; tries++) {
-    const snippetIndex = Math.floor(random() * CODE_SNIPPIT_OBJECTS.length);
-    const snippetData = CODE_SNIPPIT_OBJECTS[snippetIndex];
-    if (!snippetData) continue;
-    const task = generateFeaturedTaskForFamily(family, snippetData, random);
-    if (task) tasks.push(task);
-  }
-  return tasks;
+  return generateFeaturedTaskBatch(family, count, { random });
 }

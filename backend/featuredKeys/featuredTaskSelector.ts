@@ -48,6 +48,16 @@ function pickUniformly<T>(items: T[], random: () => number): T | undefined {
 }
 
 /**
+ * Every featured-key family that regular play rolls: all families except
+ * FAMILIES_EXCLUDED_FROM_SELECTION. Focused practice offers exactly these.
+ */
+export function getFamiliesInRegularPlay(): FeaturedKeyFamily[] {
+  return (['navigate', 'delete', 'yank_paste'] as const)
+    .flatMap((taskType) => getFamiliesForTaskType(taskType))
+    .filter((family) => !FAMILIES_EXCLUDED_FROM_SELECTION.includes(family));
+}
+
+/**
  * Decides whether a task should teach a featured key and, if so, builds it.
  *
  * Rolls `random()` against FEATURED_TASK_PROBABILITY; on a miss returns null. On a hit it

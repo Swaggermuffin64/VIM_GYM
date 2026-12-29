@@ -156,7 +156,8 @@ describe('D matches the real editor (parity fixture)', () => {
         parityCase.startOffset,
         lineEnd,
         'TO_END_OF_LINE',
-        null
+        null,
+        parityCase.startOffset
       );
       expect(task.expectedResult).toBe(parityCase.expectedDoc);
     });

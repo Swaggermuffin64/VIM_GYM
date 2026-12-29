@@ -14,6 +14,7 @@ import {
   checkPositionTask,
 } from './tasks.js';
 import { mulberry32 } from './featuredKeys/testRandom.js';
+import type { Task } from './types.js';
 
 const DRAWS = 10;
 
@@ -135,7 +136,6 @@ describe('featured-key mixing', () => {
     for (let i = 0; i < 5; i++) {
       const task = generatePositionTask(() => 0.99);
       expect(task.featuredKey).toBeUndefined();
-      expect(task.startOffset).toBeUndefined();
     }
     expect(generateDeleteTask(() => 0.99).featuredKey).toBeUndefined();
     expect(generateYankPasteTask(() => 0.99).featuredKey).toBeUndefined();
@@ -174,8 +174,73 @@ describe('featured-key mixing', () => {
     const tasks = Array.from({ length: total }, () =>
       generatePositionTask(random)
     );
+    // Half the rolls try a featured key; about two thirds of navigate attempts find a
+    // task where the key wins, so roughly a third of navigate tasks are featured.
     const share = tasks.filter((t) => t.featuredKey).length / total;
-    expect(share).toBeGreaterThan(0.1);
-    expect(share).toBeLessThan(0.3);
+    expect(share).toBeGreaterThan(0.2);
+    expect(share).toBeLessThan(0.5);
+  });
+});
+
+describe('regular line-yank tasks', () => {
+  // Regression: regular tasks used no featured keys, so every line yank recommended
+  // `yy` even though `Y` does the same in one key.
+  it('recommend Y instead of yy', () => {
+    const random = mulberry32(11);
+    const lineYanks: Task[] = [];
+    for (let i = 0; i < 200 && lineYanks.length < 5; i++) {
+      const task = generateYankPasteTask(random);
+      if (
+        task.type === 'yank_paste' &&
+        task.strategy === 'LINE' &&
+        !task.featuredKey
+      ) {
+        lineYanks.push(task);
+      }
+    }
+    expect(lineYanks.length).toBeGreaterThan(0);
+    for (const task of lineYanks) {
+      expect(task.recommendedSequence).toContain('Y');
+      expect(task.recommendedSequence).not.toContain('y');
+    }
+  });
+});
+
+describe('task start positions', () => {
+  // Every task type starts on a random non-blank character (taskStartOffset.ts), not
+  // always at offset 0, and the recommendation is solved from that start.
+  const SAMPLE_SIZE = 30;
+
+  function expectRandomNonBlankStarts(tasks: Task[]): void {
+    for (const task of tasks) {
+      expect(task.startOffset).toBeTypeOf('number');
+      expect(task.codeSnippet[task.startOffset!]).toMatch(/\S/);
+    }
+    const distinctStarts = new Set(tasks.map((task) => task.startOffset));
+    expect(distinctStarts.size).toBeGreaterThan(1);
+  }
+
+  it('gives navigate tasks a random start that is not the target', () => {
+    const tasks = Array.from({ length: SAMPLE_SIZE }, () =>
+      generatePositionTask()
+    );
+    expectRandomNonBlankStarts(tasks);
+    for (const task of tasks) {
+      if (task.type === 'navigate') {
+        expect(task.startOffset).not.toBe(task.targetOffset);
+      }
+    }
+  });
+
+  it('gives delete tasks a random start', () => {
+    expectRandomNonBlankStarts(
+      Array.from({ length: SAMPLE_SIZE }, () => generateDeleteTask())
+    );
+  });
+
+  it('gives yank/paste tasks a random start', () => {
+    expectRandomNonBlankStarts(
+      Array.from({ length: SAMPLE_SIZE }, () => generateYankPasteTask())
+    );
   });
 });

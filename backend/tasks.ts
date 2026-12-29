@@ -21,6 +21,7 @@ import {
   linewisePasteResults,
 } from './taskBuilders.js';
 import { maybeGenerateFeaturedTask } from './featuredKeys/featuredTaskSelector.js';
+import { pickRandomTaskStartOffset } from './taskStartOffset.js';
 /**
  * Remove empty lines from a code snippet
  */
@@ -140,11 +141,15 @@ export function generatePositionTask(
   const posIndex = Math.floor(Math.random() * validPositions.length);
   const targetPosition = validPositions[posIndex] ?? { line: 1, col: 1 };
   const targetOffset = positionToOffset(snippet, targetPosition);
+  const startOffset = pickRandomTaskStartOffset(
+    snippet,
+    Math.random,
+    targetOffset
+  );
   const [recommendedWeight, recommendedSequence] = shortestVimSequenceLazy(
     snippetData,
-    0,
-    targetOffset,
-    0
+    startOffset,
+    targetOffset
   );
 
   const generationLatencyMs = Date.now() - generationStartedAt;
@@ -159,6 +164,7 @@ export function generatePositionTask(
     codeSnippet: snippet,
     targetPosition,
     targetOffset,
+    startOffset,
     ...(recommendedWeight >= 0
       ? {
           recommendedSequence,
@@ -318,17 +324,26 @@ export function generateDeleteTask(
   const chosen = strategies[Math.floor(Math.random() * strategies.length)]!;
   const [from, to] = chosen.execute();
 
+  const startOffset = pickRandomTaskStartOffset(snippet);
   const deleteRecommendation = getRecommendedDeleteSequence(
     snippetData,
     chosen.name,
     from,
-    to
+    to,
+    startOffset
   );
   const generationLatencyMs = Date.now() - generationStartedAt;
   console.log(
     `[DELETE] Strategy: ${chosen.name} | latency: ${generationLatencyMs}ms`
   );
-  return buildDeleteTask(snippet, from, to, chosen.name, deleteRecommendation);
+  return buildDeleteTask(
+    snippet,
+    from,
+    to,
+    chosen.name,
+    deleteRecommendation,
+    startOffset
+  );
 }
 
 type YankStrategyExecutor = () => {
@@ -481,12 +496,18 @@ export function generateYankPasteTask(
     chosen.execute();
   const yankedText = snippet.slice(yankFrom, yankTo);
 
+  // `Y` is always offered for line yanks: it does what `yy` does in one key, so regular
+  // tasks should recommend it too. The YANK_LINE featured task still measures `Y`
+  // against `yy` and shows the hint (featuredYankPasteTask.ts).
+  const startOffset = pickRandomTaskStartOffset(snippet);
   const yankPasteRecommendation = getRecommendedYankPasteSequence(
     snippetData,
     chosen.name,
     yankFrom,
     yankTo,
-    pasteOffset
+    pasteOffset,
+    startOffset,
+    { featuredFamilies: ['YANK_LINE'] }
   );
 
   return {
@@ -502,6 +523,7 @@ export function generateYankPasteTask(
     yankedText,
     strategy: chosen.name,
     ...(linewise ? { linewise: true } : {}),
+    startOffset,
     ...(yankPasteRecommendation
       ? {
           recommendedSequence: yankPasteRecommendation.recommendedSequence,

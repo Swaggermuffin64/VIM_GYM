@@ -2,6 +2,7 @@ import type { codeSnippet, DeleteTask } from '../types.js';
 import { getRecommendedDeleteSequence } from '../multiplayer/vimGraph.js';
 import { buildDeleteTask } from '../taskBuilders.js';
 import { buildFeaturedKeyHint } from './featuredKeyFamilies.js';
+import { pickRandomTaskStartOffset } from '../taskStartOffset.js';
 import { MAX_FEATURED_GENERATION_ATTEMPTS } from './featuredTaskConfig.js';
 
 /** A `D` target needs at least this many characters from the cursor to the line end. */
@@ -40,18 +41,20 @@ export function tryGenerateDeleteToEndOfLineTask(
 
   for (let attempt = 0; attempt < MAX_FEATURED_GENERATION_ATTEMPTS; attempt++) {
     const { from, lineEnd } = starts[Math.floor(random() * starts.length)]!;
+    const startOffset = pickRandomTaskStartOffset(snippetData.code, random);
     const baseline = getRecommendedDeleteSequence(
       snippetData,
       'TO_END_OF_LINE',
       from,
-      lineEnd
+      lineEnd,
+      startOffset
     );
     const withD = getRecommendedDeleteSequence(
       snippetData,
       'TO_END_OF_LINE',
       from,
       lineEnd,
-      0,
+      startOffset,
       { featuredFamilies: ['DELETE_TO_EOL'] }
     );
     if (!baseline || !withD) continue;
@@ -62,7 +65,8 @@ export function tryGenerateDeleteToEndOfLineTask(
       from,
       lineEnd,
       'TO_END_OF_LINE',
-      withD
+      withD,
+      startOffset
     );
     task.featuredKey = buildFeaturedKeyHint(
       'DELETE_TO_EOL',

@@ -16,6 +16,7 @@ import {
 } from '../taskBuilders.js';
 import { buildFeaturedKeyHint } from './featuredKeyFamilies.js';
 import { MAX_FEATURED_GENERATION_ATTEMPTS } from './featuredTaskConfig.js';
+import { pickRandomTaskStartOffset } from '../taskStartOffset.js';
 
 /** Single-character lines are skipped for line yanks so `yy` is never confused with `yl`. */
 const MIN_YANKABLE_LINE_LENGTH = 2;
@@ -76,6 +77,7 @@ function buildFeaturedYankPasteTask(fields: {
   recommendation: yankPasteRecommendation;
   family: FeaturedKeyFamily;
   keystrokesSaved: number;
+  startOffset: number;
 }): YankPasteTask {
   const [from, to] = fields.yankRange;
   return {
@@ -90,6 +92,7 @@ function buildFeaturedYankPasteTask(fields: {
     strategy: fields.strategy,
     ...(fields.linewise ? { linewise: true } : {}),
     ...(fields.pasteMode ? { pasteMode: fields.pasteMode } : {}),
+    startOffset: fields.startOffset,
     featuredKey: buildFeaturedKeyHint(fields.family, fields.keystrokesSaved),
     recommendedSequence: fields.recommendation.recommendedSequence,
     recommendedWeight: fields.recommendation.recommendedWeight,
@@ -111,13 +114,15 @@ export function tryGenerateYankLineTask(
     if (!choice) return null;
     const [yankFrom, yankTo] = choice.yankLine;
     const pasteOffset = choice.pasteLine[0];
+    const startOffset = pickRandomTaskStartOffset(snippetData.code, random);
 
     const baseline = getRecommendedYankPasteSequence(
       snippetData,
       'LINE',
       yankFrom,
       yankTo,
-      pasteOffset
+      pasteOffset,
+      startOffset
     );
     const withY = getRecommendedYankPasteSequence(
       snippetData,
@@ -125,7 +130,7 @@ export function tryGenerateYankLineTask(
       yankFrom,
       yankTo,
       pasteOffset,
-      0,
+      startOffset,
       { featuredFamilies: ['YANK_LINE'] }
     );
     if (!baseline || !withY) continue;
@@ -146,6 +151,7 @@ export function tryGenerateYankLineTask(
         'Yank the highlighted line and paste it anywhere on the marked line',
       recommendation: withY,
       family: 'YANK_LINE',
+      startOffset,
       keystrokesSaved: baseline.recommendedWeight - withY.recommendedWeight,
     });
   }
@@ -234,6 +240,7 @@ export function tryGeneratePasteBeforeTask(
     if (!target) continue;
 
     const [yankFrom, yankTo] = target.yankRange;
+    const startOffset = pickRandomTaskStartOffset(snippetData.code, random);
     const solve = (
       options: Parameters<typeof getRecommendedYankPasteSequence>[6]
     ) =>
@@ -243,7 +250,7 @@ export function tryGeneratePasteBeforeTask(
         yankFrom,
         yankTo,
         target.pasteOffset,
-        0,
+        startOffset,
         options
       );
     const baseline = solve({ pasteMode: 'before' });
@@ -270,6 +277,7 @@ export function tryGeneratePasteBeforeTask(
       keystrokesSaved: baseline
         ? baseline.recommendedWeight - withP.recommendedWeight
         : KEYSTROKES_SAVED_WHEN_P_IS_ONLY_WAY,
+      startOffset,
     });
   }
   return null;

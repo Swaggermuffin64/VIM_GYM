@@ -6,14 +6,16 @@ import type { deleteRecommendation } from './multiplayer/vimGraph.js';
  * Builds a DeleteTask for deleting snippet[from, to): splits the snippet into the text
  * before, inside and after the range and precomputes the expected result. Shared by the
  * regular generator (tasks.ts) and the featured `D` generator so both produce identical
- * task shapes. The recommendation is optional; without one the task has no recommended keys.
+ * task shapes. `startOffset` is where the cursor starts and where the recommendation was
+ * solved from. The recommendation is optional; without one the task has no recommended keys.
  */
 export function buildDeleteTask(
   snippet: string,
   from: number,
   to: number,
   strategy: DeleteStrategy,
-  recommendation: deleteRecommendation | null
+  recommendation: deleteRecommendation | null,
+  startOffset: number
 ): DeleteTask {
   const prefix = snippet.slice(0, from);
   const suffix = snippet.slice(to);
@@ -28,6 +30,7 @@ export function buildDeleteTask(
     suffix,
     originalMiddle: snippet.slice(from, to),
     strategy,
+    startOffset,
     ...(recommendation
       ? {
           recommendedSequence: recommendation.recommendedSequence,

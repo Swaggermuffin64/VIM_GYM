@@ -151,16 +151,37 @@ describe('getTaskStartCursorOffset', () => {
     expect(getTaskStartCursorOffset(navigateTask)).toBe(0);
   });
 
-  it('returns 0 for a delete task', () => {
-    const deleteTask: Task = {
-      id: 'd',
-      type: 'delete',
+  const deleteTask: Task = {
+    id: 'd',
+    type: 'delete',
+    description: '',
+    codeSnippet: 'abc def',
+    targetRange: { from: 0, to: 3 },
+    expectedResult: ' def',
+    strategy: 'TO_END_OF_LINE',
+  };
+
+  it('returns startOffset for a delete task that has one', () => {
+    expect(getTaskStartCursorOffset({ ...deleteTask, startOffset: 5 })).toBe(5);
+  });
+
+  it('returns startOffset for a yank/paste task that has one', () => {
+    const yankTask: Task = {
+      id: 'y',
+      type: 'yank_paste',
       description: '',
       codeSnippet: 'abc def',
-      targetRange: { from: 0, to: 3 },
-      expectedResult: ' def',
-      strategy: 'TO_END_OF_LINE',
+      yankRange: { from: 0, to: 3 },
+      pasteOffset: 4,
+      expectedResults: [],
+      yankedText: 'abc',
+      strategy: 'WORD',
+      startOffset: 2,
     };
+    expect(getTaskStartCursorOffset(yankTask)).toBe(2);
+  });
+
+  it('returns 0 for a stored delete task without startOffset', () => {
     expect(getTaskStartCursorOffset(deleteTask)).toBe(0);
   });
 });

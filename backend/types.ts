@@ -50,7 +50,7 @@ export interface PositionTask {
   targetPosition: Position;
   // Character offset in the document (for CodeMirror highlighting)
   targetOffset: number;
-  /** Cursor start offset; absent means 0. Featured navigate tasks set it. */
+  /** Cursor start offset (see taskStartOffset.ts); absent means 0 (older stored tasks). */
   startOffset?: number;
   /** Set on featured-key tasks: the niche key being taught and its hint. */
   featuredKey?: FeaturedKeyHint;
@@ -75,6 +75,8 @@ export interface DeleteTask {
   /** Original text within the target range — precomputed at generation time. */
   originalMiddle: string;
   strategy: DeleteStrategy;
+  /** Cursor start offset (see taskStartOffset.ts); absent means 0 (older stored tasks). */
+  startOffset?: number;
   /** Set on featured-key tasks: the niche key being taught and its hint. */
   featuredKey?: FeaturedKeyHint;
   recommendedSequence?: string[];
@@ -100,6 +102,8 @@ export interface YankPasteTask {
   linewise?: boolean;
   /** 'before' means the paste must land before the marker (needs P). */
   pasteMode?: 'before';
+  /** Cursor start offset (see taskStartOffset.ts); absent means 0 (older stored tasks). */
+  startOffset?: number;
   /** Set on featured-key tasks: the niche key being taught and its hint. */
   featuredKey?: FeaturedKeyHint;
   recommendedSequence?: string[];

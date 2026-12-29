@@ -8,7 +8,7 @@ import parityCases from './featuredKeys/featuredMotionParityCases.json' with { t
 
 describe('buildDeleteTask', () => {
   it('splits the snippet around the deleted range', () => {
-    const task = buildDeleteTask('ab cd', 1, 4, 'RANDOM', null);
+    const task = buildDeleteTask('ab cd', 1, 4, 'RANDOM', null, 0);
     expect(task.prefix).toBe('a');
     expect(task.suffix).toBe('d');
     expect(task.originalMiddle).toBe('b c');
@@ -18,17 +18,30 @@ describe('buildDeleteTask', () => {
     expect(task.type).toBe('delete');
   });
 
+  it('records where the cursor starts', () => {
+    expect(buildDeleteTask('ab cd', 1, 4, 'RANDOM', null, 3).startOffset).toBe(
+      3
+    );
+  });
+
   it('omits recommendation fields when there is no recommendation', () => {
-    const task = buildDeleteTask('ab cd', 1, 4, 'RANDOM', null);
+    const task = buildDeleteTask('ab cd', 1, 4, 'RANDOM', null, 0);
     expect(task).not.toHaveProperty('recommendedSequence');
     expect(task).not.toHaveProperty('recommendedWeight');
   });
 
   it('copies the recommendation onto the task', () => {
-    const task = buildDeleteTask('ab cd', 1, 4, 'WORD', {
-      recommendedSequence: ['l', 'd', '2', 'e'],
-      recommendedWeight: 4,
-    });
+    const task = buildDeleteTask(
+      'ab cd',
+      1,
+      4,
+      'WORD',
+      {
+        recommendedSequence: ['l', 'd', '2', 'e'],
+        recommendedWeight: 4,
+      },
+      0
+    );
     expect(task.recommendedSequence).toEqual(['l', 'd', '2', 'e']);
     expect(task.recommendedWeight).toBe(4);
   });

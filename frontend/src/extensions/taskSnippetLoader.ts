@@ -67,11 +67,12 @@ export function loadTaskSnippet(
 }
 
 /**
- * Where the cursor should start for a task. Featured navigate tasks begin at
- * `startOffset`; every other task begins at the top of the snippet. Every
+ * Where the cursor should start for a task: its `startOffset`, a random spot the
+ * backend picks for every task type (tasks stored before that have none and
+ * begin at the top of the snippet). Every
  * place that loads a task (practice, multiplayer, summary sandbox) passes this
  * to `loadTaskSnippet` so replays start from the same cursor as the live run.
  */
 export function getTaskStartCursorOffset(task: Task): number {
-  return task.type === 'navigate' ? (task.startOffset ?? 0) : 0;
+  return task.startOffset ?? 0;
 }

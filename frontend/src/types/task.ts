@@ -47,7 +47,7 @@ export interface PositionTask {
   codeSnippet: string;
   targetPosition: Position;
   targetOffset: number;
-  /** Cursor start offset; absent means 0. Featured navigate tasks set it. */
+  /** Cursor start offset (backend taskStartOffset.ts); absent means 0 (older stored tasks). */
   startOffset?: number;
   /** Set on featured-key tasks: the niche key being taught and its hint. */
   featuredKey?: FeaturedKeyHint;
@@ -63,6 +63,8 @@ export interface DeleteTask {
   targetRange: { from: number; to: number };
   expectedResult: string;
   strategy: DeleteStrategy;
+  /** Cursor start offset (backend taskStartOffset.ts); absent means 0 (older stored tasks). */
+  startOffset?: number;
   featuredKey?: FeaturedKeyHint;
   recommendedSequence?: string[];
   recommendedWeight?: number;
@@ -85,6 +87,8 @@ export interface YankPasteTask {
   linewise?: boolean;
   /** 'before' means the task is solved by P (paste before the cursor). */
   pasteMode?: 'before';
+  /** Cursor start offset (backend taskStartOffset.ts); absent means 0 (older stored tasks). */
+  startOffset?: number;
   featuredKey?: FeaturedKeyHint;
   recommendedSequence?: string[];
   recommendedWeight?: number;

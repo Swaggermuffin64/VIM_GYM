@@ -1,3 +1,4 @@
+import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import HomePage from './pages/home';
 import PracticeEditor from './pages/practice';
@@ -44,6 +45,20 @@ const previewRoutes = Object.entries(
     <Route key={name} path={`/preview/${name}`} element={<mod.default />} />
   );
 });
+
+/* ------------------------------------------------------------------ */
+/*  Featured key lab (dev only)                                       */
+/* ------------------------------------------------------------------ */
+
+/**
+ * `/featured-lab`: play tasks for one featured-key family at a time with the
+ * recommended sequence showing (see pages/featuredLab.tsx). Dev builds only;
+ * the backend serves its routes only outside production too. In production
+ * builds `import.meta.env.DEV` is false, so the import is dropped entirely.
+ */
+const FeaturedLabPage = import.meta.env.DEV
+  ? React.lazy(() => import('./pages/featuredLab'))
+  : null;
 
 /* ------------------------------------------------------------------ */
 /*  Router                                                            */
@@ -95,6 +110,16 @@ function App() {
         />
         {/* Keep old route for backwards compatibility */}
         <Route path="/vim-editor" element={<PracticeEditor />} />
+        {FeaturedLabPage && (
+          <Route
+            path="/featured-lab"
+            element={
+              <React.Suspense fallback={null}>
+                <FeaturedLabPage />
+              </React.Suspense>
+            }
+          />
+        )}
       </Routes>
       <BadgeToast />
     </Router>

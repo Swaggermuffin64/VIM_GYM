@@ -118,7 +118,7 @@ const VIM_CHEATSHEET: Array<{
         description: 'First non-blank of next / previous line',
       },
       { keys: '%', description: 'Jump to matching bracket' },
-      { keys: 'H / M / L', description: 'Top / middle / bottom of screen' },
+      { keys: 'M', description: 'Middle line of the screen' },
       { keys: '[{ / ]}', description: 'Enclosing block start / end' },
       { keys: '; / ,', description: 'Repeat last f/F forward / back' },
       {
@@ -964,7 +964,7 @@ export const RaceSessionPage: React.FC<RaceSessionPageProps> = ({
   const [recentKeys, setRecentKeys] = useState<string[]>([]);
   const [taskSummaries, setTaskSummaries] = useState<TaskSummary[]>([]);
   const [showCheatSheet, setShowCheatSheet] = useState(false);
-  const [showHint, setShowHint] = useState(false);
+  const [showHint, setShowHint] = useState(config.showsHintByDefault ?? false);
   const [blockedEditHint, setBlockedEditHint] = useState<string | null>(null);
   const [isNewTasksHovered, setIsNewTasksHovered] = useState(false);
   const [isSameTasksHovered, setIsSameTasksHovered] = useState(false);
@@ -1137,6 +1137,7 @@ export const RaceSessionPage: React.FC<RaceSessionPageProps> = ({
         events: KeystrokeEvent[];
       }
     ) => {
+      if (config.recordsKeystrokes === false) return;
       if (submittedTaskIdsRef.current.has(task.id)) return;
 
       const startedAt = snapshot?.startedAt ?? taskStartedAtRef.current;
@@ -1233,59 +1234,67 @@ export const RaceSessionPage: React.FC<RaceSessionPageProps> = ({
   }, [session, navigate]);
 
   // Setup a task in the editor (replace doc + configure highlights)
-  const setupTaskInEditor = useCallback((task: Task) => {
-    const view = editorRef.current?.view;
-    if (!view) return;
-    setBlockedEditHint(null);
-    yankConfirmedRef.current = false;
-    lastRegisterValueRef.current = '';
-    Vim.getRegisterController().unnamedRegister.clear();
+  const setupTaskInEditor = useCallback(
+    (task: Task) => {
+      const view = editorRef.current?.view;
+      if (!view) return;
+      setBlockedEditHint(null);
+      yankConfirmedRef.current = false;
+      lastRegisterValueRef.current = '';
+      Vim.getRegisterController().unnamedRegister.clear();
 
-    loadTaskSnippet(view, task.codeSnippet, [], getTaskStartCursorOffset(task));
+      loadTaskSnippet(
+        view,
+        task.codeSnippet,
+        [],
+        getTaskStartCursorOffset(task)
+      );
 
-    // Reset search highlights between tasks so `/`, `*`, and `#`
-    // don't carry visual state into the next snippet.
-    const cm = getCM(view);
-    if (cm?.state?.vim) {
-      Vim.handleEx(cm as CodeMirrorV, 'nohlsearch');
-    }
+      // Reset search highlights between tasks so `/`, `*`, and `#`
+      // don't carry visual state into the next snippet.
+      const cm = getCM(view);
+      if (cm?.state?.vim) {
+        Vim.handleEx(cm as CodeMirrorV, 'nohlsearch');
+      }
 
-    currentTaskIdRef.current = task.id;
-    taskStartedAtRef.current = Date.now();
-    taskKeystrokesRef.current = [];
-    setRecentKeys([]);
-    setShowHint(false);
+      currentTaskIdRef.current = task.id;
+      taskStartedAtRef.current = Date.now();
+      taskKeystrokesRef.current = [];
+      setRecentKeys([]);
+      setShowHint(config.showsHintByDefault ?? false);
 
-    if (task.type === 'navigate') {
-      view.dispatch({
-        effects: [
-          setTargetPosition.of(task.targetOffset),
-          setDeleteMode.of(false),
-          setYankPasteMode.of(false),
-          setAllowedDeleteRange.of(null),
-        ],
-      });
-    } else if (task.type === 'delete') {
-      view.dispatch({
-        effects: [
-          setTargetRange.of(task.targetRange),
-          setDeleteMode.of(true),
-          setYankPasteMode.of(false),
-          setAllowedDeleteRange.of(task.targetRange),
-        ],
-      });
-    } else if (task.type === 'yank_paste') {
-      view.dispatch({
-        effects: [
-          setYankRange.of(task.yankRange),
-          setPasteMarker.of(null),
-          setDeleteMode.of(false),
-          setYankPasteMode.of(true),
-          setAllowedDeleteRange.of(null),
-        ],
-      });
-    }
-  }, []);
+      if (task.type === 'navigate') {
+        view.dispatch({
+          effects: [
+            setTargetPosition.of(task.targetOffset),
+            setDeleteMode.of(false),
+            setYankPasteMode.of(false),
+            setAllowedDeleteRange.of(null),
+          ],
+        });
+      } else if (task.type === 'delete') {
+        view.dispatch({
+          effects: [
+            setTargetRange.of(task.targetRange),
+            setDeleteMode.of(true),
+            setYankPasteMode.of(false),
+            setAllowedDeleteRange.of(task.targetRange),
+          ],
+        });
+      } else if (task.type === 'yank_paste') {
+        view.dispatch({
+          effects: [
+            setYankRange.of(task.yankRange),
+            setPasteMarker.of(null),
+            setDeleteMode.of(false),
+            setYankPasteMode.of(true),
+            setAllowedDeleteRange.of(null),
+          ],
+        });
+      }
+    },
+    [config.showsHintByDefault]
+  );
 
   const resetPracticeRunState = useCallback(() => {
     setTaskProgress(0);

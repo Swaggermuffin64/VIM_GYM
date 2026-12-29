@@ -70,6 +70,10 @@ import {
 import { getPlayerStats } from './db/playerStats.js';
 import { playerStatsToWire } from './routes/profileWire.js';
 import { registerPlayerRoutes } from './routes/players.js';
+import {
+  registerFeaturedLabRoutes,
+  shouldServeFeaturedLab,
+} from './routes/featuredLab.js';
 import { httpErrorHandler } from './httpErrorHandler.js';
 import { getHeapStatistics } from 'v8';
 import { validatePracticeSubmissionTiming } from './validation/practiceTiming.js';
@@ -864,6 +868,11 @@ await fastify.register(registerShareRoutes);
 
 // Other players' profiles (signed-in only)
 await fastify.register(registerPlayerRoutes);
+
+// Featured-key lab: try each featured key family's tasks by hand (dev only)
+if (shouldServeFeaturedLab(process.env.NODE_ENV)) {
+  await fastify.register(registerFeaturedLabRoutes);
+}
 
 // Memory-aware health check for Fly.io auto-restart
 const MEMORY_LIMIT_MB = 200;

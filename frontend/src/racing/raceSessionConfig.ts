@@ -53,6 +53,16 @@ export interface RaceSessionConfig {
   /** Show the "Same Tasks" replay button (false for daily). */
   allowSameTasksReplay: boolean;
   /**
+   * Send each task's keystrokes to the backend for stats (default true). False for
+   * the dev-only featured-key lab, whose runs must not count anywhere.
+   */
+  recordsKeystrokes?: boolean;
+  /**
+   * Start every task with the recommended-sequence hint (normally toggled with F9)
+   * already showing (default false). True for the featured-key lab.
+   */
+  showsHintByDefault?: boolean;
+  /**
    * Extra results-overlay content (daily: attempt times + share + back to
    * leaderboard). Receives the run's total time so modes can list it alongside
    * times they already knew about, and whether submitCompletion is still in

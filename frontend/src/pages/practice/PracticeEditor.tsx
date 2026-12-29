@@ -17,6 +17,7 @@ import {
   type RaceCompletionInfo,
 } from '../../racing/raceSessionConfig';
 import { submitPracticeCompletion } from '../../racing/submitPracticeCompletion';
+import { FocusedKeyPicker } from './FocusedKeyPicker';
 import { submitTaskKeystrokes as postTaskKeystrokes } from '../../api/keystrokes';
 import { useAuth } from '../../contexts/AuthContext';
 import type {
@@ -1815,6 +1816,7 @@ export const RaceSessionPage: React.FC<RaceSessionPageProps> = ({
             <button style={styles.backButton} onClick={() => navigate('/')}>
               Back
             </button>
+            {config.renderReadyExtras?.()}
           </div>
         </div>
       </div>
@@ -2141,6 +2143,7 @@ const practiceConfig: RaceSessionConfig = {
   submitCompletion: submitPracticeCompletion,
   allowNewTasks: true,
   allowSameTasksReplay: true,
+  renderReadyExtras: () => <FocusedKeyPicker />,
 };
 
 const PracticeEditor: React.FC = () => (

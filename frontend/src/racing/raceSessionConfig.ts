@@ -63,6 +63,11 @@ export interface RaceSessionConfig {
    */
   showsHintByDefault?: boolean;
   /**
+   * Extra Ready-screen content below the Back button (mixed practice: the "Drill one
+   * key" picker).
+   */
+  renderReadyExtras?(): React.ReactNode;
+  /**
    * Extra results-overlay content (daily: attempt times + share + back to
    * leaderboard). Receives the run's total time so modes can list it alongside
    * times they already knew about, and whether submitCompletion is still in

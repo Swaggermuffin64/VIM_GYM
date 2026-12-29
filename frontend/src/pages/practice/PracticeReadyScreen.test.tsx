@@ -65,6 +65,12 @@ describe('practice Ready screen for a visitor', () => {
     expect(await screen.findByText('LOGIN PAGE')).toBeDefined();
   });
 
+  it('offers the drill-one-key picker', async () => {
+    AUTH.session = null;
+    renderPractice();
+    expect(await screen.findByText('Drill one key')).toBeDefined();
+  });
+
   it('labels the button Ready for a member', async () => {
     AUTH.session = { access_token: 'tok' } as Session;
     renderPractice();

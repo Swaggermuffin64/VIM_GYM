@@ -9,7 +9,6 @@ import {
   shortestVimSequenceLazy,
   getRecommendedDeleteSequence,
   getRecommendedYankPasteSequence,
-  findInnerTextObjectPairAtCursor,
   getLazyNeighbors,
   buildSolverKeyData,
   replaySequenceEndState,
@@ -17,6 +16,7 @@ import {
 import parityCases from '../featuredKeys/featuredMotionParityCases.json' with { type: 'json' };
 import { resolveKeyOffset } from './graphInfra.js';
 import { CODE_SNIPPIT_OBJECTS } from '../codeSnippets.js';
+import { findBracketTextObjectPair } from './bracketTextObject.js';
 
 /** Minimal fixtures: lineOffsetRanges follow [lineStart, lineStart + lineLength]
  *  (same convention as graphInfra.test.ts). Word/brace indices left empty so
@@ -162,33 +162,6 @@ describe('getRecommendedDeleteSequence', () => {
   });
 });
 
-describe('findInnerTextObjectPairAtCursor', () => {
-  // Offsets:  0123456789
-  const code = 'a{b{c}d}e';
-
-  it('picks the innermost enclosing pair when the cursor is inside it', () => {
-    expect(findInnerTextObjectPairAtCursor(code, 4, '{', '}')).toEqual([3, 6]);
-  });
-
-  it('treats a cursor on an opening delimiter as inside that pair', () => {
-    expect(findInnerTextObjectPairAtCursor(code, 3, '{', '}')).toEqual([3, 6]);
-  });
-
-  it('treats a cursor on a closing delimiter as inside that pair', () => {
-    expect(findInnerTextObjectPairAtCursor(code, 5, '{', '}')).toEqual([3, 6]);
-  });
-
-  it('skips a nested pair that sits entirely before or after the cursor', () => {
-    expect(findInnerTextObjectPairAtCursor(code, 2, '{', '}')).toEqual([1, 8]);
-    expect(findInnerTextObjectPairAtCursor(code, 6, '{', '}')).toEqual([1, 8]);
-  });
-
-  it('does not search forward for a pair when the cursor is outside all pairs', () => {
-    expect(findInnerTextObjectPairAtCursor(code, 0, '{', '}')).toBeNull();
-    expect(findInnerTextObjectPairAtCursor(code, 8, '{', '}')).toBeNull();
-  });
-});
-
 describe('getRecommendedDeleteSequence — inner text objects', () => {
   const INNER_STRATEGIES = [
     {
@@ -238,14 +211,14 @@ describe('getRecommendedDeleteSequence — inner text objects', () => {
     expect(rec).not.toBeNull();
     expect(rec!.recommendedSequence.slice(-3)).toEqual(['d', 'i', '{']);
     const cursor = cursorBeforeTextObject(snippet, 0, rec!.recommendedSequence);
-    expect(
-      findInnerTextObjectPairAtCursor(snippet.code, cursor, '{', '}')
-    ).toEqual(ifBlock);
+    expect(findBracketTextObjectPair(snippet.code, cursor, '{', '}')).toEqual(
+      ifBlock
+    );
   });
 
-  // Regression: the outer pair used to recommend bare `di{` from offset 0,
-  // which is before the function's `{` and selects nothing in the editor.
-  it('navigates inside the outer brace pair before di{', () => {
+  // The editor's `di{` jumps forward to the next `{` when the cursor is outside every
+  // pair, so from offset 0 (before the function's `{`) bare `di{` empties the body.
+  it('recommends bare di{ from before the outer brace pair', () => {
     const snippet = CODE_SNIPPIT_OBJECTS[0]!;
     const rec = getRecommendedDeleteSequence(
       snippet,
@@ -254,8 +227,7 @@ describe('getRecommendedDeleteSequence — inner text objects', () => {
       98,
       0
     );
-    expect(rec).not.toBeNull();
-    expect(rec!.recommendedSequence).not.toEqual(['d', 'i', '{']);
+    expect(rec?.recommendedSequence).toEqual(['d', 'i', '{']);
   });
 
   it('every recommended inner delete selects its target pair in every snippet', () => {
@@ -282,12 +254,175 @@ describe('getRecommendedDeleteSequence — inner text objects', () => {
             rec!.recommendedSequence
           );
           expect(
-            findInnerTextObjectPairAtCursor(snippet.code, cursor, open, close),
+            findBracketTextObjectPair(snippet.code, cursor, open, close),
             `${strategy} [${openOffset}, ${closeOffsetExclusive}) via ${rec!.recommendedSequence.join(' ')}`
           ).toEqual([openOffset, closeOffsetExclusive]);
         }
       }
     }
+  });
+});
+
+describe('getRecommendedDeleteSequence — around text objects', () => {
+  const OUTER_STRATEGIES = [
+    {
+      strategy: 'CURLY_BRACE',
+      open: '{',
+      close: '}',
+      pairs: 'curlyBraceIndices',
+    },
+    {
+      strategy: 'PARENTHESIS',
+      open: '(',
+      close: ')',
+      pairs: 'parenthesisIndices',
+    },
+    { strategy: 'BRACKET', open: '[', close: ']', pairs: 'bracketIndices' },
+  ] as const;
+
+  // Regression: deleting `(int n)` from offset 0 recommended `f( d %` (4 keys) even
+  // though `da(` jumps forward to that pair on its own (3 keys).
+  it('recommends da( over f( d% when da( reaches the pair from the cursor', () => {
+    const snippet = CODE_SNIPPIT_OBJECTS[0]!;
+    const [open, closeExclusive] = snippet.parenthesisIndices[0]!;
+    const rec = getRecommendedDeleteSequence(
+      snippet,
+      'PARENTHESIS',
+      open,
+      closeExclusive,
+      0
+    );
+    expect(rec?.recommendedSequence).toEqual(['d', 'a', '(']);
+    expect(rec?.recommendedWeight).toBe(3);
+  });
+
+  // Regression (reported from a real task): after `4j` the cursor already sat inside the
+  // parentheses, yet the plan detoured to the `(` for `d%`.
+  it('uses da( from inside the pair instead of navigating to a bracket', () => {
+    const code = 'x\nx\nx\nx\nfoo(abc);';
+    const snippet: codeSnippet = {
+      code,
+      wordIndices: [],
+      curlyBraceIndices: [],
+      parenthesisIndices: [[11, 16]],
+      bracketIndices: [],
+      lineOffsetRanges: [
+        [0, 1],
+        [2, 3],
+        [4, 5],
+        [6, 7],
+        [8, 17],
+      ],
+    };
+    // Start on the `b` inside the parentheses, where `4j` left the player.
+    const rec = getRecommendedDeleteSequence(
+      snippet,
+      'PARENTHESIS',
+      11,
+      16,
+      13
+    );
+    expect(rec?.recommendedSequence).toEqual(['d', 'a', '(']);
+  });
+
+  it('every recommended around delete removes exactly its pair in every snippet', () => {
+    for (const snippet of CODE_SNIPPIT_OBJECTS) {
+      for (const { strategy, open, close, pairs } of OUTER_STRATEGIES) {
+        for (const [openOffset, closeOffsetExclusive] of snippet[pairs]) {
+          const rec = getRecommendedDeleteSequence(
+            snippet,
+            strategy,
+            openOffset,
+            closeOffsetExclusive,
+            0
+          );
+          expect(rec).not.toBeNull();
+          const sequence = rec!.recommendedSequence;
+          const label = `${strategy} [${openOffset}, ${closeOffsetExclusive}) via ${sequence.join(' ')}`;
+          if (sequence.at(-1) === '%') {
+            const cursor = executeSequence(snippet, 0, sequence.slice(0, -2));
+            expect([openOffset, closeOffsetExclusive - 1], label).toContain(
+              cursor
+            );
+          } else {
+            expect(sequence.slice(-3), label).toEqual(['d', 'a', open]);
+            const cursor = executeSequence(snippet, 0, sequence.slice(0, -3));
+            expect(
+              findBracketTextObjectPair(snippet.code, cursor, open, close),
+              label
+            ).toEqual([openOffset, closeOffsetExclusive]);
+          }
+        }
+      }
+    }
+  });
+});
+
+describe('getRecommendedYankPasteSequence — bracket text objects', () => {
+  it('recommends ya( from the start when it reaches the pair, then pastes', () => {
+    const snippet = CODE_SNIPPIT_OBJECTS[0]!;
+    const [open, closeExclusive] = snippet.parenthesisIndices[0]!;
+    const lastLineStart = snippet.lineOffsetRanges.at(-1)![0];
+    const rec = getRecommendedYankPasteSequence(
+      snippet,
+      'BRACKET',
+      open,
+      closeExclusive,
+      lastLineStart,
+      0
+    );
+    expect(rec?.recommendedSequence.slice(0, 3)).toEqual(['y', 'a', '(']);
+    expect(rec?.recommendedSequence.at(-1)).toBe('p');
+  });
+
+  it('every ya( plan yanks its pair and pastes at the target in every snippet', () => {
+    let textObjectPlans = 0;
+    for (const snippet of CODE_SNIPPIT_OBJECTS) {
+      const lastLineStart = snippet.lineOffsetRanges.at(-1)![0];
+      const pairs = [
+        ...snippet.parenthesisIndices,
+        ...snippet.bracketIndices,
+        ...snippet.curlyBraceIndices,
+      ];
+      for (const [openOffset, closeOffsetExclusive] of pairs) {
+        const rec = getRecommendedYankPasteSequence(
+          snippet,
+          'BRACKET',
+          openOffset,
+          closeOffsetExclusive,
+          lastLineStart,
+          0
+        );
+        expect(rec).not.toBeNull();
+        const sequence = rec!.recommendedSequence;
+        const yankIndex = sequence.findIndex(
+          (key, i) => key === 'y' && sequence[i + 1] === 'a'
+        );
+        if (yankIndex < 0) continue;
+        textObjectPlans++;
+        const open = snippet.code[openOffset]!;
+        const close = { '(': ')', '[': ']', '{': '}' }[open]!;
+        const label = `[${openOffset}, ${closeOffsetExclusive}) via ${sequence.join(' ')}`;
+        expect(sequence[yankIndex + 2], label).toBe(open);
+        const anchor = executeSequence(
+          snippet,
+          0,
+          sequence.slice(0, yankIndex)
+        );
+        expect(
+          findBracketTextObjectPair(snippet.code, anchor, open, close),
+          label
+        ).toEqual([openOffset, closeOffsetExclusive]);
+        // The editor leaves the cursor on the anchor after `ya(`.
+        const pasteCursor = executeSequence(
+          snippet,
+          anchor,
+          sequence.slice(yankIndex + 3, -1)
+        );
+        expect(pasteCursor, label).toBe(lastLineStart);
+      }
+    }
+    expect(textObjectPlans).toBeGreaterThan(0);
   });
 });
 
@@ -337,12 +472,15 @@ describe('shortestVimSequenceLazy with featured key families', () => {
   const factorialSnippet = CODE_SNIPPIT_OBJECTS[0]!;
 
   it('+ shortens the line-down path', () => {
-    expect(shortestVimSequenceLazy(factorialSnippet, 0, 69)[0]).toBe(5);
+    expect(shortestVimSequenceLazy(factorialSnippet, 0, 69)).toEqual([
+      3,
+      ['w', '4', 'j'],
+    ]);
     expect(
       shortestVimSequenceLazy(factorialSnippet, 0, 69, undefined, {
         featuredFamilies: ['LINE_FIRST_CHAR'],
       })
-    ).toEqual([4, ['4', '+']]);
+    ).toEqual([2, ['4', '+']]);
   });
 
   it('never counts + or - past the first or last line', () => {
@@ -424,13 +562,13 @@ describe('shortestVimSequenceLazy with featured key families', () => {
       }
     );
     expect(featured[0]).toBe(1);
-    expect(shortestVimSequenceLazy(factorialSnippet, 0, 98)[0]).toBe(5);
+    expect(shortestVimSequenceLazy(factorialSnippet, 0, 98)[0]).toBe(2);
   });
 
   it('never gives a count to keys whose family disallows counts', () => {
     // From inside the if-block of bubble_sort, an uncapped `2[{` would climb two
     // levels to the for-j brace (weight 3). The editor's count does not repeat
-    // `[{`, so the solver must fall back to the 4-weight `$ 3k`.
+    // `[{`, so the solver must use `$ 3k` (also weight 3) instead.
     const bubbleSortSnippet = CODE_SNIPPIT_OBJECTS[3]!;
     const startInsideIfBlock = bubbleSortSnippet.lineOffsetRanges[5]![0] + 16;
     const forJBraceOffset = 119;
@@ -442,7 +580,57 @@ describe('shortestVimSequenceLazy with featured key families', () => {
         undefined,
         { featuredFamilies: ['ENCLOSING_BRACKET'] }
       )
-    ).toEqual([4, ['$', '3', 'k']]);
+    ).toEqual([3, ['$', '3', 'k']]);
+  });
+});
+
+describe('count costs', () => {
+  /** Weight of the neighbor reached by `count` × `key` from offset 0. */
+  function countedNeighborWeight(
+    snippet: codeSnippet,
+    key: string,
+    count: number
+  ): number | undefined {
+    const neighbors = getLazyNeighbors(
+      { offset: 0, preferredX: 0 },
+      snippet,
+      buildSolverKeyData([])
+    );
+    const sequence = count === 1 ? [key] : [String(count), key];
+    return neighbors.find(
+      (neighbor) => neighbor.keySequence.join(' ') === sequence.join(' ')
+    )?.weight;
+  }
+
+  // Relative line numbers show j/k counts, so `12j` costs what is typed.
+  it('prices j / k counts by their digits', () => {
+    const snippet = CODE_SNIPPIT_OBJECTS[2]!;
+    expect(countedNeighborWeight(snippet, 'j', 8)).toBe(2);
+    expect(countedNeighborWeight(snippet, 'j', 12)).toBe(3);
+  });
+
+  // Nothing on screen shows word counts, so `5w` costs as much as `wwwww` and the
+  // solver never recommends a count a player could not see, like `32w`.
+  it('prices word counts by their value', () => {
+    const snippet = CODE_SNIPPIT_OBJECTS[2]!;
+    expect(countedNeighborWeight(snippet, 'w', 5)).toBe(5);
+    expect(countedNeighborWeight(snippet, 'w', 1)).toBe(1);
+  });
+
+  // Regression (reported from the featured-key lab): with `%` on, the solver chose
+  // `3 j % b % 2 k` (7 keys) because `8j` used to cost 8. `8 j F [` is 4 keys.
+  it('prefers a visible line count over a % detour', () => {
+    const binarySearch = CODE_SNIPPIT_OBJECTS[2]!;
+    const startOnTarget = 46; // the `g` of `target` on line 0
+    const bracketOnLine8 = 253; // `[` in `if (arr[mid] < target)`
+    const [weight, sequence] = shortestVimSequenceLazy(
+      binarySearch,
+      startOnTarget,
+      bracketOnLine8,
+      undefined,
+      { featuredFamilies: ['MATCH_BRACKET'] }
+    );
+    expect([weight, sequence]).toEqual([4, ['8', 'j', 'F[']]);
   });
 });
 

@@ -6,6 +6,12 @@ import type {
 } from '../types.js';
 import { getMaxLineCountWithoutOvershoot } from '../featuredKeys/featuredMotionResolvers.js';
 import {
+  BRACKET_TEXT_OBJECT_DELIMITERS,
+  type BracketOpenChar,
+  getCursorOffsetsSelectingBracketPair,
+  isBracketOpenChar,
+} from './bracketTextObject.js';
+import {
   FEATURED_KEY_FAMILIES,
   getSolverMotionKeys,
 } from '../featuredKeys/featuredKeyFamilies.js';
@@ -19,6 +25,32 @@ import {
 function isCountToken(token: string): boolean {
   // In Vim, numeric counts are positive integers (1+). '0' is a motion.
   return /^[1-9]\d*$/.test(token);
+}
+
+/**
+ * Motions whose count the player can read off the screen: the editor shows relative
+ * line numbers, so `8j` means reading an 8 from the gutter. These counts cost what is
+ * typed (their digits). Every other count (`3w`, `4l`, `2fx`) means counting words or
+ * characters by eye, so it costs its value and the solver never recommends something
+ * like `32w`.
+ */
+const MOTIONS_WITH_VISIBLE_COUNTS: ReadonlySet<string> = new Set([
+  'j',
+  'k',
+  '+',
+  '-',
+]);
+
+/**
+ * Solver cost of the count prefix on `count` × `motion`, not including the motion key.
+ * A count of 1 is not typed and costs nothing. Visible counts cost their digits
+ * (`12j` → 2); other counts cost one per extra repeat (`3w` → 2, the same as `ww`).
+ */
+function getCountPrefixWeight(count: number, motion: string): number {
+  if (count <= 1) return 0;
+  return MOTIONS_WITH_VISIBLE_COUNTS.has(motion)
+    ? String(count).length
+    : count - 1;
 }
 
 function getLastMotionToken(sequence: string[]): string | undefined {
@@ -82,6 +114,36 @@ function shouldPreferCandidateOnTie(
  */
 export interface SolverOptions {
   featuredFamilies?: readonly FeaturedKeyFamily[];
+  /**
+   * The motions are typed in visual mode (e.g. the second leg of `v … d`). See
+   * leavesVisualCursorPastLineEnd for the one way visual mode moves differently.
+   */
+  visualMode?: boolean;
+}
+
+/**
+ * True when, in visual mode, this move would leave the cursor past the last character
+ * of its line: `$`, or `j` / `k` onto a line shorter than the preferred column. There the
+ * editor parks the visual cursor on the line end, one column right of where normal mode
+ * stops, so any further motion would land one place off from the solver's model. The
+ * move is still fine as the last one of a forward selection: `d` then deletes through
+ * the last character. In a backward selection the cursor is the selection's start, so
+ * parking past the line end would leave that last character undeleted.
+ */
+function leavesVisualCursorPastLineEnd(
+  neighbor: lazyNeighbor,
+  codeSnippet: codeSnippet
+): boolean {
+  const motion = neighbor.keySequence.at(-1);
+  if (motion === '$') return true;
+  if (motion !== 'j' && motion !== 'k') return false;
+  const lineRange =
+    codeSnippet.lineOffsetRanges[
+      getLineFromOffset(neighbor.to.offset, codeSnippet)
+    ];
+  if (!lineRange) return false;
+  const lineLength = lineRange[1] - lineRange[0];
+  return lineLength > 0 && neighbor.to.preferredX >= lineLength;
 }
 
 /** Motion keys that must never take a count, because the editor's count means something else. */
@@ -329,10 +391,11 @@ export function getLazyNeighbors(
         keySequence.push(key);
       }
 
-      const extraWeight = key.length - 1; // f/t/F/T include target char
+      const count = idx + 1;
       neighbors.push({
         to: { offset: nextOffset, preferredX: nextPreferredX },
-        weight: idx + 1 + extraWeight,
+        // key.length counts f/t/F/T's target character; `fn;;` costs the same as `3fn`.
+        weight: getCountPrefixWeight(count, key) + key.length,
         keySequence,
       });
     });
@@ -395,6 +458,15 @@ export function shortestVimSequenceLazy(
     //{to: (offset, relativeX}, weight, keySequence} for all added vim motions and multiples
     const neighbors = getLazyNeighbors(currentState, codeSnippet, keyData);
     for (const neighbor of neighbors) {
+      const isFinalMoveOfForwardSelection =
+        neighbor.to.offset === targetOffset && targetOffset >= startingOffset;
+      if (
+        options.visualMode &&
+        !isFinalMoveOfForwardSelection &&
+        leavesVisualCursorPastLineEnd(neighbor, codeSnippet)
+      ) {
+        continue;
+      }
       const neighborKey = encodeStateKey(neighbor.to);
       const candidateDistance = currentBest.distance + neighbor.weight;
       const candidateSequence = [
@@ -557,9 +629,10 @@ function buildShortestPathCacheKey(
   startOffset: number,
   startPreferredX: number,
   targetOffset: number,
-  families: readonly FeaturedKeyFamily[]
+  families: readonly FeaturedKeyFamily[],
+  visualMode: boolean
 ): string {
-  return `${getSnippetCacheId(codeSnippet)}|${startOffset}|${startPreferredX}|${targetOffset}|${describeFamilySet(families)}`;
+  return `${getSnippetCacheId(codeSnippet)}|${startOffset}|${startPreferredX}|${targetOffset}|${describeFamilySet(families)}|${visualMode ? 'visual' : 'normal'}`;
 }
 
 function setCachedShortestPathResult(
@@ -590,7 +663,8 @@ function getShortestVimSequenceLazyMemoized(
     startingOffset,
     startingPreferredX,
     targetOffset,
-    options.featuredFamilies ?? []
+    options.featuredFamilies ?? [],
+    options.visualMode ?? false
   );
   const cached = shortestPathCache.get(key);
   if (cached) {
@@ -615,8 +689,15 @@ function getOffsetColumn(codeSnippet: codeSnippet, offset: number): number {
   return offset - lineRange[0];
 }
 
-function expandSequenceToKeystrokeCount(sequence: string[]): number {
-  return sequence.reduce((sum, token) => sum + token.length, 0);
+/**
+ * Solver cost of a key sequence: one per keystroke (`fx` = 2), with count prefixes
+ * priced by getCountPrefixWeight, so `d 3 e` = 4 and `8 j` = 2.
+ */
+function getKeySequenceWeight(sequence: string[]): number {
+  return sequence.reduce((sum, token, index) => {
+    if (!isCountToken(token)) return sum + token.length;
+    return sum + getCountPrefixWeight(Number(token), sequence[index + 1] ?? '');
+  }, 0);
 }
 
 /**
@@ -690,7 +771,7 @@ function buildSingleAnchorDeletePlan(
   if (navWeight < 0) return null;
   return {
     sequence: [...navSequence, ...actionKeys],
-    weight: navWeight + expandSequenceToKeystrokeCount(actionKeys),
+    weight: navWeight + getKeySequenceWeight(actionKeys),
   };
 }
 
@@ -712,7 +793,7 @@ function buildAnyAnchorDeletePlan(
   if (!bestNavigation) return null;
   return {
     sequence: [...bestNavigation.sequence, ...actionKeys],
-    weight: bestNavigation.weight + expandSequenceToKeystrokeCount(actionKeys),
+    weight: bestNavigation.weight + getKeySequenceWeight(actionKeys),
   };
 }
 
@@ -740,13 +821,14 @@ function buildVisualDeletePlan(
     firstNavSequence
   );
 
+  // The second leg is typed after `v`, so it follows visual-mode cursor rules.
   const [secondNavWeight, secondNavSequence] =
     getShortestVimSequenceLazyMemoized(
       codeSnippet,
       firstEndState.offset,
       secondAnchor,
       firstEndState.preferredX,
-      options
+      { ...options, visualMode: true }
     );
   if (secondNavWeight < 0) return null;
 
@@ -787,6 +869,10 @@ function getDeleteRangeForCountedE(
     currPreferredX = nextPreferredX;
   }
 
+  // The game editor stops `d{count}e` at the end of the line instead of carrying the
+  // count onto the next line, so a range that crosses a line break is not offered.
+  if (codeSnippet.code.slice(offset, currOffset).includes('\n')) return null;
+
   // d{count}e deletes through the target character (inclusive).
   return [offset, Math.min(codeSnippet.code.length, currOffset + 1)];
 }
@@ -816,128 +902,39 @@ function uniqueValidOffsets(offsets: number[], codeLength: number): number[] {
   return [...unique];
 }
 
-function getInnerPairsForStrategy(
-  codeSnippet: codeSnippet,
-  strategy: DeleteStrategy
-): codeSnippet['curlyBraceIndices'] {
-  if (strategy === 'INNER_CURLY_BRACE') return codeSnippet.curlyBraceIndices;
-  if (strategy === 'INNER_PARENTHESIS') return codeSnippet.parenthesisIndices;
-  return codeSnippet.bracketIndices;
-}
-
-const INNER_TEXT_OBJECT_DELIMITERS: Record<
-  'INNER_CURLY_BRACE' | 'INNER_PARENTHESIS' | 'INNER_BRACKET',
-  [open: string, close: string]
+/**
+ * Opening bracket typed after `da` / `di` for each bracket delete strategy
+ * (`PARENTHESIS` → `da(`, `INNER_PARENTHESIS` → `di(`, ...).
+ */
+const BRACKET_DELETE_STRATEGY_OPEN_CHAR: Partial<
+  Record<DeleteStrategy, BracketOpenChar>
 > = {
-  INNER_CURLY_BRACE: ['{', '}'],
-  INNER_PARENTHESIS: ['(', ')'],
-  INNER_BRACKET: ['[', ']'],
+  CURLY_BRACE: '{',
+  INNER_CURLY_BRACE: '{',
+  PARENTHESIS: '(',
+  INNER_PARENTHESIS: '(',
+  BRACKET: '[',
+  INNER_BRACKET: '[',
 };
 
 /**
- * Returns the `[openOffset, closeOffsetExclusive]` pair that `di{` / `di(` /
- * `di[` would act on with the cursor at `cursor`, or null if it would do nothing.
- *
- * Mirrors the editor's vim mode (codemirror-vim `selectCompanionObject`): scan
- * backward for the nearest unmatched `open` and forward for the nearest
- * unmatched `close`, treating a cursor on `open` as inside that pair. Unlike
- * quote text objects, it never searches forward for a pair, so a cursor before
- * a nested `{` selects the *enclosing* block, not the nested one.
+ * Cursor offsets from which the bracket text object `openChar` (as in `da(` / `di(`)
+ * acts on exactly the pair `[pairOpen, pairCloseExclusive)`, per the editor model in
+ * bracketTextObject.ts.
  */
-export function findInnerTextObjectPairAtCursor(
-  code: string,
-  cursor: number,
-  open: string,
-  close: string
-): [number, number] | null {
-  const scanStart = code[cursor] === open ? cursor + 1 : cursor;
-
-  let openOffset = -1;
-  for (let i = scanStart - 1, depth = 0; i >= 0; i--) {
-    if (code[i] === close) depth++;
-    else if (code[i] === open && depth-- === 0) {
-      openOffset = i;
-      break;
-    }
-  }
-
-  let closeOffset = -1;
-  for (let i = scanStart, depth = 0; i < code.length; i++) {
-    if (code[i] === open) depth++;
-    else if (code[i] === close && depth-- === 0) {
-      closeOffset = i;
-      break;
-    }
-  }
-
-  if (openOffset < 0 || closeOffset < 0) return null;
-  return [openOffset, closeOffset + 1];
-}
-
-/**
- * Cursor offsets from which the inner text-object delete (`di{` etc.) removes
- * exactly `[from, to)`. Fed to the multi-target Dijkstra, which navigates to
- * whichever anchor is cheapest to reach.
- */
-function getValidInnerTextObjectAnchors(
+function getBracketTextObjectAnchors(
   codeSnippet: codeSnippet,
-  strategy: DeleteStrategy,
-  from: number,
-  to: number
+  openChar: BracketOpenChar,
+  pairOpen: number,
+  pairCloseExclusive: number
 ): number[] {
-  const pairs = getInnerPairsForStrategy(codeSnippet, strategy);
-  const targetOpen = from - 1;
-  const targetCloseExclusive = to + 1;
-
-  const targetExists = pairs.some(([openOffset, closeOffsetExclusive]) => {
-    return (
-      openOffset === targetOpen && closeOffsetExclusive === targetCloseExclusive
-    );
-  });
-  const len = codeSnippet.code.length;
-  const base = [from, Math.max(from, to - 1), from - 1, to];
-  if (!targetExists) {
-    return uniqueValidOffsets(base, len);
-  }
-
-  // Handful of anchors for multi-target Dijkstra (not a full O(|code|×|pairs|) scan).
-  // Covers on/near delimiters and mid-inner; `shortestVimSequenceLazyToAnyTarget` picks the cheapest.
-  // Every guess is then checked against the editor's actual text-object lookup, since with
-  // nested pairs a nearby cursor (e.g. column 0 of the `{` line) can resolve to an outer pair.
-  // Tradeoff: rare valid cursors (e.g. far left where "next pair" still hits this target) are omitted,
-  // so the recommended nav may be longer than with a full enumeration.
-  const candidates: number[] = [
-    ...base,
-    Math.max(0, from - 2),
-    Math.min(len - 1, to + 1),
-  ];
-  if (from <= to) {
-    candidates.push(Math.floor((from + to) / 2));
-  }
-  // First column of the line(s) holding the inner span or `{` — often enough for `di{` alone
-  // (e.g. `$`-style nav loses to `^`/`0`-style when column 0 is a valid text-object anchor).
-  for (const ref of [from, from - 1]) {
-    if (ref < 0 || ref >= len) continue;
-    const line = getLineFromOffset(ref, codeSnippet);
-    if (line < 0) continue;
-    const lineRange = codeSnippet.lineOffsetRanges[line];
-    if (lineRange) {
-      candidates.push(lineRange[0]);
-    }
-  }
-  const [open, close] =
-    INNER_TEXT_OBJECT_DELIMITERS[
-      strategy as keyof typeof INNER_TEXT_OBJECT_DELIMITERS
-    ];
-  return uniqueValidOffsets(candidates, len).filter((cursor) => {
-    const pair = findInnerTextObjectPairAtCursor(
-      codeSnippet.code,
-      cursor,
-      open,
-      close
-    );
-    return pair?.[0] === targetOpen && pair[1] === targetCloseExclusive;
-  });
+  return getCursorOffsetsSelectingBracketPair(
+    codeSnippet.code,
+    openChar,
+    BRACKET_TEXT_OBJECT_DELIMITERS[openChar],
+    pairOpen,
+    pairCloseExclusive
+  );
 }
 
 /**
@@ -1020,11 +1017,14 @@ export function getRecommendedDeleteSequence(
     }
   }
 
-  if (
+  const bracketOpenChar = BRACKET_DELETE_STRATEGY_OPEN_CHAR[strategy];
+  const isOuterBracketStrategy =
     strategy === 'CURLY_BRACE' ||
     strategy === 'PARENTHESIS' ||
-    strategy === 'BRACKET'
-  ) {
+    strategy === 'BRACKET';
+
+  if (bracketOpenChar && isOuterBracketStrategy) {
+    // `d%` from either bracket of the pair.
     const anchors = uniqueValidOffsets(
       [from, inclusiveEnd],
       codeSnippet.code.length
@@ -1040,34 +1040,36 @@ export function getRecommendedDeleteSequence(
       );
       if (candidate) candidates.push(candidate);
     }
-  }
 
-  if (
-    strategy === 'INNER_CURLY_BRACE' ||
-    strategy === 'INNER_PARENTHESIS' ||
-    strategy === 'INNER_BRACKET'
-  ) {
-    const textObjectChar =
-      strategy === 'INNER_CURLY_BRACE'
-        ? '{'
-        : strategy === 'INNER_PARENTHESIS'
-          ? '('
-          : '[';
-    const anchors = getValidInnerTextObjectAnchors(
-      codeSnippet,
-      strategy,
-      from,
-      to
-    );
-    const candidate = buildAnyAnchorDeletePlan(
+    // `da(` from any cursor that selects this pair: anywhere inside it (outside nested
+    // pairs of the same kind) or before it with no enclosing pair in the way.
+    const aroundCandidate = buildAnyAnchorDeletePlan(
       codeSnippet,
       startingOffset,
       startingPreferredX,
-      anchors,
-      ['d', 'i', textObjectChar],
+      getBracketTextObjectAnchors(codeSnippet, bracketOpenChar, from, to),
+      ['d', 'a', bracketOpenChar],
       options
     );
-    if (candidate) candidates.push(candidate);
+    if (aroundCandidate) candidates.push(aroundCandidate);
+  }
+
+  if (bracketOpenChar && !isOuterBracketStrategy) {
+    // `di(` deletes [from, to), so the pair's brackets sit just outside that range.
+    const innerCandidate = buildAnyAnchorDeletePlan(
+      codeSnippet,
+      startingOffset,
+      startingPreferredX,
+      getBracketTextObjectAnchors(
+        codeSnippet,
+        bracketOpenChar,
+        from - 1,
+        to + 1
+      ),
+      ['d', 'i', bracketOpenChar],
+      options
+    );
+    if (innerCandidate) candidates.push(innerCandidate);
   }
 
   if (strategy === 'RANDOM' || usesBaselinePlans) {
@@ -1214,7 +1216,7 @@ function buildYankPastePlan(
   );
   if (navToYankWeight < 0) return null;
 
-  const yankActionWeight = expandSequenceToKeystrokeCount(yankActionKeys);
+  const yankActionWeight = getKeySequenceWeight(yankActionKeys);
 
   const pasteLeg = buildPasteLeg(
     codeSnippet,
@@ -1232,8 +1234,136 @@ function buildYankPastePlan(
 }
 
 /**
+ * The ways a characterwise paste leg can finish: navigate to the key's offset, then press
+ * it. Without `pasteMode` that is just `p` at pasteOffset. With `pasteMode: 'before'`
+ * it is `P` at pasteOffset (only when PASTE_BEFORE is on) or `p` one position earlier
+ * (impossible at offset 0). Listed in tie-break order: earlier entries win ties.
+ */
+function getCharacterwisePasteFinishes(
+  pasteOffset: number,
+  options: YankPasteSolverOptions
+): { offset: number; key: 'p' | 'P' }[] {
+  if (options.pasteMode !== 'before')
+    return [{ offset: pasteOffset, key: 'p' }];
+  const finishes: { offset: number; key: 'p' | 'P' }[] = [];
+  if (options.featuredFamilies?.includes('PASTE_BEFORE')) {
+    finishes.push({ offset: pasteOffset, key: 'P' });
+  }
+  if (pasteOffset > 0) finishes.push({ offset: pasteOffset - 1, key: 'p' });
+  return finishes;
+}
+
+/**
+ * Cheapest "navigate to an anchor → type `middleKeys` → navigate → finish key" plan, or
+ * null if none is strictly cheaper than `weightToBeat` (pass Infinity for no limit). Used for `ya(`, where any of many cursors works and the editor
+ * leaves the cursor at that anchor, so the best anchor depends on both legs.
+ *
+ * One Dijkstra over two phases: phase 0 navigates from the start; reaching an anchor
+ * adds an edge (costing `middleKeys`) into phase 1 at the same offset, with the column
+ * reset as after an operator; phase 1 navigates until it reaches a finish offset. Costs
+ * about the same as a single navigation search, versus one search per anchor.
+ */
+function shortestAnchorThenFinishPlan(
+  codeSnippet: codeSnippet,
+  startingOffset: number,
+  startingPreferredX: number,
+  anchorOffsets: number[],
+  middleKeys: string[],
+  finishes: { offset: number; key: string }[],
+  weightToBeat: number,
+  options: SolverOptions
+): deletePlanCandidate | null {
+  const anchors = new Set(anchorOffsets);
+  const finishKeyByOffset = new Map<number, string>();
+  for (const finish of finishes) {
+    if (!finishKeyByOffset.has(finish.offset)) {
+      finishKeyByOffset.set(finish.offset, finish.key);
+    }
+  }
+  if (anchors.size === 0 || finishKeyByOffset.size === 0) return null;
+
+  const keyData = buildSolverKeyData(options.featuredFamilies ?? []);
+  const middleWeight = getKeySequenceWeight(middleKeys);
+  const heap = new minHeap();
+  const bestByState = new Map<string, dijkstraStateInfo>();
+  const phaseStateKey = (phase: 0 | 1, state: vimCursorState) =>
+    `${phase}|${encodeStateKey(state)}`;
+
+  const relax = (key: string, distance: number, sequence: string[]) => {
+    const existing = bestByState.get(key);
+    const isShorterPath = !existing || distance < existing.distance;
+    const isPreferredTie =
+      !!existing &&
+      distance === existing.distance &&
+      shouldPreferCandidateOnTie(sequence, existing.sequence);
+    if (!isShorterPath && !isPreferredTie) return;
+    bestByState.set(key, { distance, sequence });
+    heap.push({ stateKey: key, distance });
+  };
+
+  relax(
+    phaseStateKey(0, {
+      offset: startingOffset,
+      preferredX: startingPreferredX,
+    }),
+    0,
+    []
+  );
+
+  while (!heap.isEmpty()) {
+    const currentEntry = heap.pop();
+    if (!currentEntry) break;
+    const currentBest = bestByState.get(currentEntry.stateKey);
+    if (!currentBest || currentEntry.distance > currentBest.distance) {
+      continue; // stale heap entry
+    }
+    // Any plan from here costs at least one more key (the finish key).
+    if (currentEntry.distance + 1 >= weightToBeat) return null;
+
+    const separator = currentEntry.stateKey.indexOf('|');
+    const phase = currentEntry.stateKey.slice(0, separator) === '1' ? 1 : 0;
+    const currentState = decodeStateKey(
+      currentEntry.stateKey.slice(separator + 1)
+    );
+
+    if (phase === 1) {
+      const finishKey = finishKeyByOffset.get(currentState.offset);
+      if (finishKey !== undefined) {
+        // Every finish costs one key, so the first one settled is the cheapest plan.
+        return {
+          sequence: [...currentBest.sequence, finishKey],
+          weight: currentBest.distance + 1,
+        };
+      }
+    } else if (anchors.has(currentState.offset)) {
+      relax(
+        phaseStateKey(1, {
+          offset: currentState.offset,
+          preferredX: getOffsetColumn(codeSnippet, currentState.offset),
+        }),
+        currentBest.distance + middleWeight,
+        [...currentBest.sequence, ...middleKeys]
+      );
+    }
+
+    for (const neighbor of getLazyNeighbors(
+      currentState,
+      codeSnippet,
+      keyData
+    )) {
+      relax(
+        phaseStateKey(phase, neighbor.to),
+        currentBest.distance + neighbor.weight,
+        [...currentBest.sequence, ...neighbor.keySequence]
+      );
+    }
+  }
+  return null;
+}
+
+/**
  * Compute recommended vim sequence for a yank+paste task.
- * Strategy-aware: WORD (ye), LINE (yy), BRACKET (y%).
+ * Strategy-aware: WORD (ye), LINE (yy), BRACKET (y% or ya( / ya[ / ya{).
  */
 export function getRecommendedYankPasteSequence(
   codeSnippet: codeSnippet,
@@ -1313,8 +1443,9 @@ export function getRecommendedYankPasteSequence(
   }
 
   if (strategy === 'BRACKET') {
-    // Navigate to either bracket endpoint → y% → navigate to pasteOffset → p
-    // After y%, cursor goes to the opening bracket (yankFrom)
+    // Navigate to either bracket endpoint → y% → navigate to pasteOffset → p.
+    // The game editor leaves the cursor where `y%` was typed (unlike Vim, which moves
+    // it to the opening bracket), so the paste leg starts from the anchor.
     const inclusiveEnd = Math.max(yankFrom, yankTo - 1);
     const anchors = uniqueValidOffsets(
       [yankFrom, inclusiveEnd],
@@ -1327,8 +1458,30 @@ export function getRecommendedYankPasteSequence(
         startingPreferredX,
         anchor,
         ['y', '%'],
-        yankFrom,
+        anchor,
         pasteOffset,
+        options
+      );
+      if (plan) candidates.push(plan);
+    }
+
+    // `ya(` from any cursor that selects this pair. The game editor leaves the cursor
+    // where it was after `ya(`, so the paste leg starts from that same anchor.
+    const bracketOpenChar = codeSnippet.code[yankFrom];
+    if (isBracketOpenChar(bracketOpenChar)) {
+      const plan = shortestAnchorThenFinishPlan(
+        codeSnippet,
+        startingOffset,
+        startingPreferredX,
+        getBracketTextObjectAnchors(
+          codeSnippet,
+          bracketOpenChar,
+          yankFrom,
+          yankTo
+        ),
+        ['y', 'a', bracketOpenChar],
+        getCharacterwisePasteFinishes(pasteOffset, options),
+        getBestCandidate(candidates)?.weight ?? Infinity,
         options
       );
       if (plan) candidates.push(plan);

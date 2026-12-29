@@ -24,9 +24,7 @@ const MOTION_KEYS_HANDLED = new Set([
   '%',
   'gg',
   'G',
-  'H',
   'M',
-  'L',
   '[{',
   ']}',
   '[(',
@@ -174,18 +172,14 @@ function resolveFileEdge(key: 'gg' | 'G', codeSnippet: codeSnippet): IntTuple {
 }
 
 /**
- * `H` / `M` / `L`: top / middle / bottom line of the screen, first non-blank character.
- * Snippets are short enough to be fully on screen, so top = line 0, bottom = last line,
- * middle = floor(last / 2) (moveToTopLine/MiddleLine/BottomLine, index.js ~L2211).
+ * `M`: middle line of the screen, first non-blank character. Snippets are short enough
+ * to be fully on screen, so the middle is floor(last line / 2) (moveToMiddleLine,
+ * index.js ~L2211). `H` / `L` are not modelled: on screen-sized snippets they equal
+ * `gg` / `G`.
  */
-function resolveScreenLine(
-  key: 'H' | 'M' | 'L',
-  codeSnippet: codeSnippet
-): IntTuple {
+function resolveMiddleScreenLine(codeSnippet: codeSnippet): IntTuple {
   const lastLine = codeSnippet.lineOffsetRanges.length - 1;
-  const line =
-    key === 'H' ? 0 : key === 'L' ? lastLine : Math.floor(lastLine / 2);
-  return landOnFirstNonBlank(line, codeSnippet);
+  return landOnFirstNonBlank(Math.floor(lastLine / 2), codeSnippet);
 }
 
 /** Opening/closing partner pairs used by `[{ ]} [( ])` (the symbol is the second key). */
@@ -293,12 +287,12 @@ function resolveWordSearch(
   preferredX: number
 ): IntTuple {
   const word = findWordUnderCursor(offset, codeSnippet);
-  if (!word) return [offset, preferredX];
+  // With no keyword left on the line the editor falls back to searching for symbols
+  // like `]`, which does not match its results (e.g. `2 #` from a `]`); staying put
+  // means the solver never recommends `*` / `#` from there.
+  if (!word || !word.isKeyword) return [offset, preferredX];
   const escaped = escapeRegex(word.text);
-  const pattern = new RegExp(
-    word.isKeyword ? `\\b${escaped}\\b` : escaped,
-    'gi'
-  );
+  const pattern = new RegExp(`\\b${escaped}\\b`, 'gi');
   const matchStarts = [...codeSnippet.code.matchAll(pattern)].map(
     (match) => match.index ?? 0
   );
@@ -335,10 +329,8 @@ export function resolveFeaturedMotion(
     case 'gg':
     case 'G':
       return resolveFileEdge(key, codeSnippet);
-    case 'H':
     case 'M':
-    case 'L':
-      return resolveScreenLine(key, codeSnippet);
+      return resolveMiddleScreenLine(codeSnippet);
     case '*':
     case '#':
       return resolveWordSearch(offset, key, codeSnippet, preferredX);

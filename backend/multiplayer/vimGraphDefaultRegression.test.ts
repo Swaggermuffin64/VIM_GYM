@@ -4,6 +4,18 @@
  * Regular (non-featured) tasks must keep exactly the same recommended sequences and
  * weights after the solver learns about featured key families, because efficiency stats
  * and badges are built on them. This snapshot was recorded before the solver changed.
+ *
+ * Re-recorded once on purpose (2026-12-12) when bracket text objects started using the
+ * editor's exact pair rules (bracketTextObject.ts): inner deletes over the fixed range
+ * below, which is not a bracket pair, now return null instead of plans like `w d i {`
+ * that would not delete that range in the editor. Nothing else in the snapshot changed.
+ *
+ * Re-recorded again (2026-12-12) when counts on line motions (j/k/+/-) started costing
+ * their digits (`8j` = 2) instead of their value. Weights drop, and a few routes switch
+ * to one longer visible count (e.g. `6 j w 2 j` → `8 j fa`).
+ *
+ * Extended (2026-12-12) with entries for the 10 Rust and Java snippets (indices 5-14).
+ * The entries for the original 5 C snippets did not change.
  */
 import { describe, expect, it } from 'vitest';
 import { CODE_SNIPPIT_OBJECTS } from '../codeSnippets.js';

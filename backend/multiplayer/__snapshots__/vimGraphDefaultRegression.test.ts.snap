@@ -13,15 +13,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
         ],
         "recommendedWeight": 3,
       },
-      {
-        "recommendedSequence": [
-          "w",
-          "d",
-          "i",
-          "{",
-        ],
-        "recommendedWeight": 4,
-      },
+      null,
       {
         "recommendedSequence": [
           "w",
@@ -30,15 +22,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
         ],
         "recommendedWeight": 3,
       },
-      {
-        "recommendedSequence": [
-          "w",
-          "d",
-          "i",
-          "(",
-        ],
-        "recommendedWeight": 4,
-      },
+      null,
       {
         "recommendedSequence": [
           "w",
@@ -47,15 +31,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
         ],
         "recommendedWeight": 3,
       },
-      {
-        "recommendedSequence": [
-          "w",
-          "d",
-          "i",
-          "[",
-        ],
-        "recommendedWeight": 4,
-      },
+      null,
       {
         "recommendedSequence": [
           "w",
@@ -108,14 +84,14 @@ exports[`default solver output (no featured families) > matches the recorded nav
         57,
         3,
         [
-          "$",
-          "2",
+          "3",
           "j",
+          "b",
         ],
       ],
       [
         74,
-        5,
+        3,
         [
           "4",
           "j",
@@ -124,7 +100,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         84,
-        6,
+        4,
         [
           "4",
           "j",
@@ -133,7 +109,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         92,
-        6,
+        4,
         [
           "4",
           "j",
@@ -193,15 +169,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
         ],
         "recommendedWeight": 4,
       },
-      {
-        "recommendedSequence": [
-          "e",
-          "d",
-          "i",
-          "{",
-        ],
-        "recommendedWeight": 4,
-      },
+      null,
       {
         "recommendedSequence": [
           "f ",
@@ -210,15 +178,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
         ],
         "recommendedWeight": 4,
       },
-      {
-        "recommendedSequence": [
-          "e",
-          "d",
-          "i",
-          "(",
-        ],
-        "recommendedWeight": 4,
-      },
+      null,
       {
         "recommendedSequence": [
           "f ",
@@ -227,15 +187,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
         ],
         "recommendedWeight": 4,
       },
-      {
-        "recommendedSequence": [
-          "e",
-          "d",
-          "i",
-          "[",
-        ],
-        "recommendedWeight": 4,
-      },
+      null,
       {
         "recommendedSequence": [
           "f ",
@@ -292,7 +244,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         69,
-        5,
+        4,
         [
           "3",
           "j",
@@ -344,15 +296,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
         ],
         "recommendedWeight": 3,
       },
-      {
-        "recommendedSequence": [
-          "w",
-          "d",
-          "i",
-          "{",
-        ],
-        "recommendedWeight": 4,
-      },
+      null,
       {
         "recommendedSequence": [
           "w",
@@ -361,15 +305,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
         ],
         "recommendedWeight": 3,
       },
-      {
-        "recommendedSequence": [
-          "w",
-          "d",
-          "i",
-          "(",
-        ],
-        "recommendedWeight": 4,
-      },
+      null,
       {
         "recommendedSequence": [
           "w",
@@ -378,15 +314,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
         ],
         "recommendedWeight": 3,
       },
-      {
-        "recommendedSequence": [
-          "w",
-          "d",
-          "i",
-          "[",
-        ],
-        "recommendedWeight": 4,
-      },
+      null,
       {
         "recommendedSequence": [
           "w",
@@ -485,7 +413,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         108,
-        5,
+        4,
         [
           "fs",
           "3",
@@ -494,7 +422,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         117,
-        5,
+        4,
         [
           "3",
           "j",
@@ -503,7 +431,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         134,
-        6,
+        4,
         [
           "4",
           "j",
@@ -512,7 +440,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         144,
-        6,
+        4,
         [
           "4",
           "j",
@@ -521,7 +449,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         153,
-        6,
+        4,
         [
           "4",
           "j",
@@ -530,7 +458,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         162,
-        6,
+        4,
         [
           "4",
           "j",
@@ -539,7 +467,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         181,
-        7,
+        4,
         [
           "5",
           "j",
@@ -548,7 +476,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         188,
-        7,
+        4,
         [
           "5",
           "j",
@@ -557,7 +485,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         197,
-        7,
+        4,
         [
           "5",
           "j",
@@ -566,7 +494,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         218,
-        8,
+        4,
         [
           "6",
           "j",
@@ -575,16 +503,16 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         226,
-        7,
+        3,
         [
-          "$",
-          "6",
+          "7",
           "j",
+          "b",
         ],
       ],
       [
         252,
-        10,
+        4,
         [
           "8",
           "j",
@@ -593,7 +521,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         261,
-        10,
+        4,
         [
           "8",
           "j",
@@ -602,7 +530,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         269,
-        9,
+        3,
         [
           "$",
           "8",
@@ -611,7 +539,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         291,
-        11,
+        4,
         [
           "9",
           "j",
@@ -620,7 +548,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         310,
-        12,
+        5,
         [
           "10",
           "j",
@@ -629,18 +557,16 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         331,
-        12,
+        5,
         [
-          "9",
+          "11",
           "j",
-          "e",
-          "2",
-          "j",
+          "fh",
         ],
       ],
       [
         342,
-        13,
+        5,
         [
           "11",
           "j",
@@ -649,7 +575,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         368,
-        16,
+        5,
         [
           "14",
           "j",
@@ -701,15 +627,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
         ],
         "recommendedWeight": 4,
       },
-      {
-        "recommendedSequence": [
-          "e",
-          "d",
-          "i",
-          "{",
-        ],
-        "recommendedWeight": 4,
-      },
+      null,
       {
         "recommendedSequence": [
           "f ",
@@ -718,15 +636,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
         ],
         "recommendedWeight": 4,
       },
-      {
-        "recommendedSequence": [
-          "e",
-          "d",
-          "i",
-          "(",
-        ],
-        "recommendedWeight": 4,
-      },
+      null,
       {
         "recommendedSequence": [
           "f ",
@@ -735,15 +645,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
         ],
         "recommendedWeight": 4,
       },
-      {
-        "recommendedSequence": [
-          "e",
-          "d",
-          "i",
-          "[",
-        ],
-        "recommendedWeight": 4,
-      },
+      null,
       {
         "recommendedSequence": [
           "f ",
@@ -841,7 +743,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         133,
-        4,
+        3,
         [
           "3",
           "j",
@@ -850,7 +752,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         141,
-        5,
+        4,
         [
           "3",
           "j",
@@ -861,15 +763,15 @@ exports[`default solver output (no featured families) > matches the recorded nav
         150,
         5,
         [
+          "3",
+          "j",
           "2",
-          "j",
-          "t-",
-          "j",
+          "fj",
         ],
       ],
       [
         177,
-        6,
+        4,
         [
           "4",
           "j",
@@ -878,7 +780,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         187,
-        6,
+        4,
         [
           "4",
           "j",
@@ -887,7 +789,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         211,
-        6,
+        3,
         [
           "5",
           "j",
@@ -896,7 +798,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         220,
-        7,
+        4,
         [
           "f]",
           "5",
@@ -905,7 +807,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         229,
-        7,
+        3,
         [
           "6",
           "j",
@@ -914,7 +816,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         254,
-        8,
+        4,
         [
           "6",
           "j",
@@ -923,7 +825,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         264,
-        8,
+        4,
         [
           "6",
           "j",
@@ -975,15 +877,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
         ],
         "recommendedWeight": 4,
       },
-      {
-        "recommendedSequence": [
-          "fu",
-          "d",
-          "i",
-          "{",
-        ],
-        "recommendedWeight": 5,
-      },
+      null,
       {
         "recommendedSequence": [
           "fc",
@@ -992,15 +886,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
         ],
         "recommendedWeight": 4,
       },
-      {
-        "recommendedSequence": [
-          "fu",
-          "d",
-          "i",
-          "(",
-        ],
-        "recommendedWeight": 5,
-      },
+      null,
       {
         "recommendedSequence": [
           "fc",
@@ -1009,15 +895,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
         ],
         "recommendedWeight": 4,
       },
-      {
-        "recommendedSequence": [
-          "fu",
-          "d",
-          "i",
-          "[",
-        ],
-        "recommendedWeight": 5,
-      },
+      null,
       {
         "recommendedSequence": [
           "fc",
@@ -1134,7 +1012,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         119,
-        4,
+        3,
         [
           "3",
           "j",
@@ -1143,7 +1021,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         128,
-        5,
+        4,
         [
           "3",
           "j",
@@ -1152,7 +1030,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         137,
-        5,
+        4,
         [
           "3",
           "j",
@@ -1161,7 +1039,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         150,
-        6,
+        4,
         [
           "4",
           "j",
@@ -1170,7 +1048,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         157,
-        6,
+        4,
         [
           "4",
           "j",
@@ -1179,7 +1057,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         166,
-        6,
+        4,
         [
           "4",
           "j",
@@ -1188,7 +1066,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         185,
-        7,
+        4,
         [
           "5",
           "j",
@@ -1197,7 +1075,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         192,
-        7,
+        4,
         [
           "5",
           "j",
@@ -1206,7 +1084,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         208,
-        7,
+        3,
         [
           "6",
           "j",
@@ -1215,7 +1093,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         215,
-        8,
+        4,
         [
           "6",
           "j",
@@ -1224,7 +1102,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         224,
-        8,
+        4,
         [
           "6",
           "j",
@@ -1233,7 +1111,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         240,
-        9,
+        4,
         [
           "7",
           "j",
@@ -1242,7 +1120,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         249,
-        9,
+        4,
         [
           "7",
           "j",
@@ -1251,17 +1129,16 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         265,
-        9,
+        4,
         [
-          "7",
+          "8",
           "j",
-          "e",
-          "j",
+          "te",
         ],
       ],
       [
         274,
-        10,
+        4,
         [
           "8",
           "j",
@@ -1270,7 +1147,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         291,
-        11,
+        4,
         [
           "w",
           "10",
@@ -1279,7 +1156,7 @@ exports[`default solver output (no featured families) > matches the recorded nav
       ],
       [
         299,
-        11,
+        4,
         [
           "$",
           "10",
@@ -1314,6 +1191,3255 @@ exports[`default solver output (no featured families) > matches the recorded nav
           "y",
           "%",
           "fv",
+          "p",
+        ],
+        "recommendedWeight": 7,
+      },
+    ],
+  },
+  {
+    "deletes": [
+      null,
+      {
+        "recommendedSequence": [
+          "fo",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "fo",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "fo",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "fo",
+          "v",
+          "fc",
+          "d",
+        ],
+        "recommendedWeight": 6,
+      },
+    ],
+    "navigation": [
+      [
+        0,
+        0,
+        [],
+      ],
+      [
+        8,
+        2,
+        [
+          "fc",
+        ],
+      ],
+      [
+        15,
+        2,
+        [
+          "te",
+        ],
+      ],
+      [
+        23,
+        3,
+        [
+          "t)",
+          "h",
+        ],
+      ],
+      [
+        32,
+        2,
+        [
+          "th",
+        ],
+      ],
+      [
+        39,
+        3,
+        [
+          "$",
+          "Ft",
+        ],
+      ],
+      [
+        47,
+        3,
+        [
+          "$",
+          "Fs",
+        ],
+      ],
+      [
+        60,
+        3,
+        [
+          "j",
+          "fe",
+        ],
+      ],
+      [
+        69,
+        3,
+        [
+          "j",
+          "tn",
+        ],
+      ],
+      [
+        78,
+        3,
+        [
+          "j",
+          "th",
+        ],
+      ],
+      [
+        85,
+        3,
+        [
+          "fH",
+          "j",
+        ],
+      ],
+      [
+        97,
+        4,
+        [
+          "2",
+          "j",
+          "fo",
+        ],
+      ],
+      [
+        106,
+        4,
+        [
+          "2",
+          "j",
+          "fn",
+        ],
+      ],
+      [
+        114,
+        4,
+        [
+          "2",
+          "j",
+          "fp",
+        ],
+      ],
+      [
+        121,
+        4,
+        [
+          "tH",
+          "2",
+          "j",
+        ],
+      ],
+      [
+        128,
+        4,
+        [
+          "2",
+          "j",
+          "t(",
+        ],
+      ],
+      [
+        146,
+        4,
+        [
+          "3",
+          "j",
+          "fk",
+        ],
+      ],
+      [
+        155,
+        4,
+        [
+          "3",
+          "j",
+          "fd",
+        ],
+      ],
+      [
+        162,
+        4,
+        [
+          "f>",
+          "3",
+          "j",
+        ],
+      ],
+      [
+        169,
+        3,
+        [
+          "4",
+          "j",
+          "b",
+        ],
+      ],
+      [
+        185,
+        4,
+        [
+          "4",
+          "j",
+          "fn",
+        ],
+      ],
+      [
+        192,
+        4,
+        [
+          "4",
+          "j",
+          "fr",
+        ],
+      ],
+      [
+        199,
+        4,
+        [
+          "t-",
+          "4",
+          "j",
+        ],
+      ],
+      [
+        206,
+        4,
+        [
+          "fh",
+          "4",
+          "j",
+        ],
+      ],
+      [
+        214,
+        4,
+        [
+          "4",
+          "j",
+          "f=",
+        ],
+      ],
+      [
+        232,
+        4,
+        [
+          "6",
+          "j",
+          "fn",
+        ],
+      ],
+    ],
+    "snippetIndex": 5,
+    "yanks": [
+      {
+        "recommendedSequence": [
+          "fo",
+          "y",
+          "e",
+          "te",
+          "p",
+        ],
+        "recommendedWeight": 7,
+      },
+      {
+        "recommendedSequence": [
+          "y",
+          "y",
+          "te",
+          "p",
+        ],
+        "recommendedWeight": 5,
+      },
+      {
+        "recommendedSequence": [
+          "fo",
+          "y",
+          "%",
+          "te",
+          "p",
+        ],
+        "recommendedWeight": 7,
+      },
+    ],
+  },
+  {
+    "deletes": [
+      null,
+      {
+        "recommendedSequence": [
+          "fs",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "fs",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "fs",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "fs",
+          "v",
+          "fl",
+          "d",
+        ],
+        "recommendedWeight": 6,
+      },
+    ],
+    "navigation": [
+      [
+        0,
+        0,
+        [],
+      ],
+      [
+        8,
+        2,
+        [
+          "fl",
+        ],
+      ],
+      [
+        15,
+        2,
+        [
+          "fe",
+        ],
+      ],
+      [
+        23,
+        2,
+        [
+          "f&",
+        ],
+      ],
+      [
+        32,
+        2,
+        [
+          "fb",
+        ],
+      ],
+      [
+        45,
+        2,
+        [
+          "j",
+          "e",
+        ],
+      ],
+      [
+        55,
+        3,
+        [
+          "f(",
+          "j",
+        ],
+      ],
+      [
+        62,
+        3,
+        [
+          "j",
+          "f_",
+        ],
+      ],
+      [
+        69,
+        3,
+        [
+          "j",
+          "f)",
+        ],
+      ],
+      [
+        82,
+        4,
+        [
+          "td",
+          "2",
+          "j",
+        ],
+      ],
+      [
+        92,
+        3,
+        [
+          "$",
+          "2",
+          "j",
+        ],
+      ],
+      [
+        106,
+        4,
+        [
+          "3",
+          "j",
+          "fr",
+        ],
+      ],
+      [
+        115,
+        4,
+        [
+          "3",
+          "j",
+          "fy",
+        ],
+      ],
+      [
+        122,
+        4,
+        [
+          "3",
+          "j",
+          "fn",
+        ],
+      ],
+      [
+        134,
+        4,
+        [
+          "4",
+          "j",
+          "fl",
+        ],
+      ],
+      [
+        144,
+        4,
+        [
+          "4",
+          "j",
+          "fr",
+        ],
+      ],
+      [
+        161,
+        4,
+        [
+          "5",
+          "j",
+          "fi",
+        ],
+      ],
+      [
+        170,
+        3,
+        [
+          "$",
+          "5",
+          "j",
+        ],
+      ],
+      [
+        187,
+        4,
+        [
+          "6",
+          "j",
+          "fs",
+        ],
+      ],
+      [
+        195,
+        4,
+        [
+          "6",
+          "j",
+          "f!",
+        ],
+      ],
+      [
+        203,
+        4,
+        [
+          "6",
+          "j",
+          "tr",
+        ],
+      ],
+      [
+        211,
+        3,
+        [
+          "$",
+          "6",
+          "j",
+        ],
+      ],
+      [
+        232,
+        4,
+        [
+          "7",
+          "j",
+          "ff",
+        ],
+      ],
+      [
+        257,
+        3,
+        [
+          "9",
+          "j",
+          "w",
+        ],
+      ],
+      [
+        266,
+        3,
+        [
+          "$",
+          "9",
+          "j",
+        ],
+      ],
+    ],
+    "snippetIndex": 6,
+    "yanks": [
+      {
+        "recommendedSequence": [
+          "fs",
+          "y",
+          "e",
+          "e",
+          "p",
+        ],
+        "recommendedWeight": 6,
+      },
+      {
+        "recommendedSequence": [
+          "y",
+          "y",
+          "fe",
+          "p",
+        ],
+        "recommendedWeight": 5,
+      },
+      {
+        "recommendedSequence": [
+          "fs",
+          "y",
+          "%",
+          "e",
+          "p",
+        ],
+        "recommendedWeight": 6,
+      },
+    ],
+  },
+  {
+    "deletes": [
+      null,
+      {
+        "recommendedSequence": [
+          "fe",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "fe",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "fe",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "fe",
+          "v",
+          "fb",
+          "d",
+        ],
+        "recommendedWeight": 6,
+      },
+    ],
+    "navigation": [
+      [
+        0,
+        0,
+        [],
+      ],
+      [
+        8,
+        2,
+        [
+          "fb",
+        ],
+      ],
+      [
+        15,
+        2,
+        [
+          "td",
+        ],
+      ],
+      [
+        23,
+        2,
+        [
+          "fc",
+        ],
+      ],
+      [
+        31,
+        3,
+        [
+          "$",
+          "Fr",
+        ],
+      ],
+      [
+        39,
+        3,
+        [
+          "2",
+          "f,",
+        ],
+      ],
+      [
+        48,
+        2,
+        [
+          "t)",
+        ],
+      ],
+      [
+        63,
+        2,
+        [
+          "j",
+          "w",
+        ],
+      ],
+      [
+        72,
+        3,
+        [
+          "j",
+          "fo",
+        ],
+      ],
+      [
+        86,
+        3,
+        [
+          "2",
+          "j",
+          "w",
+        ],
+      ],
+      [
+        96,
+        4,
+        [
+          "2",
+          "j",
+          "f[",
+        ],
+      ],
+      [
+        105,
+        4,
+        [
+          "2",
+          "j",
+          "f]",
+        ],
+      ],
+      [
+        124,
+        4,
+        [
+          "3",
+          "j",
+          "fi",
+        ],
+      ],
+      [
+        133,
+        4,
+        [
+          "f<",
+          "3",
+          "j",
+        ],
+      ],
+      [
+        156,
+        4,
+        [
+          "4",
+          "j",
+          "fr",
+        ],
+      ],
+      [
+        167,
+        4,
+        [
+          "4",
+          "j",
+          "fc",
+        ],
+      ],
+      [
+        194,
+        4,
+        [
+          "5",
+          "j",
+          "fn",
+        ],
+      ],
+      [
+        214,
+        3,
+        [
+          "$",
+          "6",
+          "j",
+        ],
+      ],
+      [
+        235,
+        4,
+        [
+          "7",
+          "j",
+          "f,",
+        ],
+      ],
+      [
+        246,
+        4,
+        [
+          "7",
+          "j",
+          "fa",
+        ],
+      ],
+      [
+        256,
+        5,
+        [
+          "$",
+          "7",
+          "j",
+          "Fr",
+        ],
+      ],
+      [
+        266,
+        4,
+        [
+          "t-",
+          "7",
+          "j",
+        ],
+      ],
+      [
+        288,
+        3,
+        [
+          "8",
+          "j",
+          "e",
+        ],
+      ],
+      [
+        300,
+        4,
+        [
+          "8",
+          "j",
+          "tc",
+        ],
+      ],
+      [
+        327,
+        4,
+        [
+          "9",
+          "j",
+          "fn",
+        ],
+      ],
+      [
+        347,
+        4,
+        [
+          "9",
+          "j",
+          "e",
+          "j",
+        ],
+      ],
+      [
+        369,
+        5,
+        [
+          "11",
+          "j",
+          "fo",
+        ],
+      ],
+      [
+        376,
+        5,
+        [
+          "11",
+          "j",
+          "f)",
+        ],
+      ],
+      [
+        385,
+        5,
+        [
+          "tz",
+          "11",
+          "j",
+        ],
+      ],
+      [
+        393,
+        5,
+        [
+          "11",
+          "j",
+          "fs",
+        ],
+      ],
+      [
+        402,
+        4,
+        [
+          "$",
+          "11",
+          "j",
+        ],
+      ],
+      [
+        427,
+        5,
+        [
+          "12",
+          "j",
+          "f=",
+        ],
+      ],
+      [
+        435,
+        5,
+        [
+          "12",
+          "j",
+          "t(",
+        ],
+      ],
+      [
+        444,
+        5,
+        [
+          "12",
+          "j",
+          "ti",
+        ],
+      ],
+      [
+        451,
+        6,
+        [
+          "12",
+          "j",
+          "2",
+          "fn",
+        ],
+      ],
+      [
+        458,
+        5,
+        [
+          "$",
+          "b",
+          "12",
+          "j",
+        ],
+      ],
+      [
+        487,
+        4,
+        [
+          "$",
+          "14",
+          "j",
+        ],
+      ],
+      [
+        505,
+        3,
+        [
+          "17",
+          "j",
+        ],
+      ],
+    ],
+    "snippetIndex": 7,
+    "yanks": [
+      {
+        "recommendedSequence": [
+          "fe",
+          "y",
+          "e",
+          "td",
+          "p",
+        ],
+        "recommendedWeight": 7,
+      },
+      {
+        "recommendedSequence": [
+          "y",
+          "y",
+          "td",
+          "p",
+        ],
+        "recommendedWeight": 5,
+      },
+      {
+        "recommendedSequence": [
+          "fe",
+          "y",
+          "%",
+          "td",
+          "p",
+        ],
+        "recommendedWeight": 7,
+      },
+    ],
+  },
+  {
+    "deletes": [
+      null,
+      {
+        "recommendedSequence": [
+          "fc",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "fc",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "fc",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "fc",
+          "v",
+          "ta",
+          "d",
+        ],
+        "recommendedWeight": 6,
+      },
+    ],
+    "navigation": [
+      [
+        0,
+        0,
+        [],
+      ],
+      [
+        8,
+        2,
+        [
+          "ta",
+        ],
+      ],
+      [
+        21,
+        3,
+        [
+          "j",
+          "fe",
+        ],
+      ],
+      [
+        29,
+        3,
+        [
+          "j",
+          "f<",
+        ],
+      ],
+      [
+        38,
+        2,
+        [
+          "3",
+          "j",
+        ],
+      ],
+      [
+        46,
+        4,
+        [
+          "3",
+          "j",
+          "fc",
+        ],
+      ],
+      [
+        60,
+        4,
+        [
+          "4",
+          "j",
+          "fs",
+        ],
+      ],
+      [
+        68,
+        4,
+        [
+          "4",
+          "j",
+          "te",
+        ],
+      ],
+      [
+        76,
+        5,
+        [
+          "4",
+          "j",
+          "2",
+          "fl",
+        ],
+      ],
+      [
+        84,
+        4,
+        [
+          "4",
+          "j",
+          "f)",
+        ],
+      ],
+      [
+        101,
+        4,
+        [
+          "5",
+          "j",
+          "fi",
+        ],
+      ],
+      [
+        108,
+        4,
+        [
+          "5",
+          "j",
+          "fu",
+        ],
+      ],
+      [
+        115,
+        5,
+        [
+          "5",
+          "j",
+          "2",
+          "fu",
+        ],
+      ],
+      [
+        133,
+        3,
+        [
+          "w",
+          "7",
+          "j",
+        ],
+      ],
+      [
+        140,
+        4,
+        [
+          "7",
+          "j",
+          "ft",
+        ],
+      ],
+      [
+        149,
+        4,
+        [
+          "7",
+          "j",
+          "f>",
+        ],
+      ],
+      [
+        157,
+        4,
+        [
+          "7",
+          "j",
+          "f<",
+        ],
+      ],
+      [
+        174,
+        4,
+        [
+          "8",
+          "j",
+          "fe",
+        ],
+      ],
+      [
+        181,
+        4,
+        [
+          "8",
+          "j",
+          "fm",
+        ],
+      ],
+      [
+        188,
+        3,
+        [
+          "$",
+          "8",
+          "j",
+        ],
+      ],
+      [
+        206,
+        5,
+        [
+          "10",
+          "j",
+          "fk",
+        ],
+      ],
+      [
+        213,
+        5,
+        [
+          "10",
+          "j",
+          "f)",
+        ],
+      ],
+      [
+        222,
+        5,
+        [
+          "10",
+          "j",
+          "fo",
+        ],
+      ],
+      [
+        229,
+        5,
+        [
+          "11",
+          "j",
+          "2",
+          "b",
+        ],
+      ],
+      [
+        246,
+        5,
+        [
+          "11",
+          "j",
+          "fi",
+        ],
+      ],
+      [
+        253,
+        5,
+        [
+          "11",
+          "j",
+          "fa",
+        ],
+      ],
+      [
+        270,
+        4,
+        [
+          "e",
+          "13",
+          "j",
+        ],
+      ],
+      [
+        278,
+        5,
+        [
+          "13",
+          "j",
+          "ft",
+        ],
+      ],
+      [
+        285,
+        5,
+        [
+          "13",
+          "j",
+          "t)",
+        ],
+      ],
+      [
+        294,
+        5,
+        [
+          "6",
+          "j",
+          "b",
+          "8",
+          "j",
+        ],
+      ],
+      [
+        311,
+        5,
+        [
+          "14",
+          "j",
+          "fi",
+        ],
+      ],
+      [
+        318,
+        5,
+        [
+          "14",
+          "j",
+          "t_",
+        ],
+      ],
+      [
+        325,
+        4,
+        [
+          "15",
+          "j",
+          "b",
+        ],
+      ],
+    ],
+    "snippetIndex": 8,
+    "yanks": [
+      {
+        "recommendedSequence": [
+          "fc",
+          "y",
+          "e",
+          "j",
+          "0",
+          "p",
+        ],
+        "recommendedWeight": 7,
+      },
+      {
+        "recommendedSequence": [
+          "y",
+          "y",
+          "j",
+          "p",
+        ],
+        "recommendedWeight": 4,
+      },
+      {
+        "recommendedSequence": [
+          "fc",
+          "y",
+          "%",
+          "j",
+          "0",
+          "p",
+        ],
+        "recommendedWeight": 7,
+      },
+    ],
+  },
+  {
+    "deletes": [
+      null,
+      {
+        "recommendedSequence": [
+          "fc",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "fc",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "fc",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "fc",
+          "v",
+          "fu",
+          "d",
+        ],
+        "recommendedWeight": 6,
+      },
+    ],
+    "navigation": [
+      [
+        0,
+        0,
+        [],
+      ],
+      [
+        8,
+        2,
+        [
+          "fu",
+        ],
+      ],
+      [
+        17,
+        2,
+        [
+          "f,",
+        ],
+      ],
+      [
+        27,
+        3,
+        [
+          "2",
+          "f6",
+        ],
+      ],
+      [
+        36,
+        3,
+        [
+          "$",
+          "F4",
+        ],
+      ],
+      [
+        50,
+        3,
+        [
+          "j",
+          "fb",
+        ],
+      ],
+      [
+        69,
+        3,
+        [
+          "2",
+          "j",
+          "e",
+        ],
+      ],
+      [
+        80,
+        4,
+        [
+          "2",
+          "j",
+          "f%",
+        ],
+      ],
+      [
+        108,
+        3,
+        [
+          "4",
+          "j",
+          "w",
+        ],
+      ],
+      [
+        122,
+        3,
+        [
+          "$",
+          "5",
+          "j",
+        ],
+      ],
+      [
+        137,
+        4,
+        [
+          "8",
+          "j",
+          "fm",
+        ],
+      ],
+      [
+        145,
+        4,
+        [
+          "8",
+          "j",
+          "f,",
+        ],
+      ],
+      [
+        155,
+        4,
+        [
+          "8",
+          "j",
+          "f-",
+        ],
+      ],
+      [
+        170,
+        4,
+        [
+          "9",
+          "j",
+          "f/",
+        ],
+      ],
+      [
+        179,
+        4,
+        [
+          "9",
+          "j",
+          "fb",
+        ],
+      ],
+    ],
+    "snippetIndex": 9,
+    "yanks": [
+      {
+        "recommendedSequence": [
+          "fc",
+          "y",
+          "e",
+          "f6",
+          "p",
+        ],
+        "recommendedWeight": 7,
+      },
+      {
+        "recommendedSequence": [
+          "y",
+          "y",
+          "f6",
+          "p",
+        ],
+        "recommendedWeight": 5,
+      },
+      {
+        "recommendedSequence": [
+          "fc",
+          "y",
+          "%",
+          "f6",
+          "p",
+        ],
+        "recommendedWeight": 7,
+      },
+    ],
+  },
+  {
+    "deletes": [
+      null,
+      {
+        "recommendedSequence": [
+          "fi",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "fi",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "fi",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "fi",
+          "v",
+          "fn",
+          "d",
+        ],
+        "recommendedWeight": 6,
+      },
+    ],
+    "navigation": [
+      [
+        0,
+        0,
+        [],
+      ],
+      [
+        8,
+        2,
+        [
+          "fn",
+        ],
+      ],
+      [
+        16,
+        2,
+        [
+          "fS",
+        ],
+      ],
+      [
+        23,
+        3,
+        [
+          "2",
+          "f[",
+        ],
+      ],
+      [
+        32,
+        3,
+        [
+          "$",
+          "Fi",
+        ],
+      ],
+      [
+        40,
+        2,
+        [
+          "fe",
+        ],
+      ],
+      [
+        53,
+        2,
+        [
+          "w",
+          "j",
+        ],
+      ],
+      [
+        60,
+        3,
+        [
+          "j",
+          "fr",
+        ],
+      ],
+      [
+        68,
+        4,
+        [
+          "j",
+          "$",
+          "Tg",
+        ],
+      ],
+      [
+        77,
+        3,
+        [
+          "j",
+          "f=",
+        ],
+      ],
+      [
+        86,
+        3,
+        [
+          "j",
+          "fh",
+        ],
+      ],
+      [
+        93,
+        3,
+        [
+          "j",
+          "f)",
+        ],
+      ],
+      [
+        106,
+        4,
+        [
+          "2",
+          "j",
+          "fn",
+        ],
+      ],
+      [
+        118,
+        4,
+        [
+          "2",
+          "j",
+          "f<",
+        ],
+      ],
+      [
+        126,
+        4,
+        [
+          "2",
+          "j",
+          "fe",
+        ],
+      ],
+      [
+        134,
+        4,
+        [
+          "2",
+          "j",
+          "f+",
+        ],
+      ],
+      [
+        152,
+        4,
+        [
+          "3",
+          "j",
+          "te",
+        ],
+      ],
+      [
+        161,
+        4,
+        [
+          "3",
+          "j",
+          "fr",
+        ],
+      ],
+      [
+        170,
+        4,
+        [
+          "3",
+          "j",
+          "fm",
+        ],
+      ],
+      [
+        186,
+        3,
+        [
+          "4",
+          "j",
+          "e",
+        ],
+      ],
+      [
+        194,
+        4,
+        [
+          "4",
+          "j",
+          "fc",
+        ],
+      ],
+      [
+        201,
+        4,
+        [
+          "4",
+          "j",
+          "tK",
+        ],
+      ],
+      [
+        208,
+        4,
+        [
+          "4",
+          "j",
+          "td",
+        ],
+      ],
+      [
+        229,
+        4,
+        [
+          "5",
+          "j",
+          "ft",
+        ],
+      ],
+      [
+        238,
+        4,
+        [
+          "5",
+          "j",
+          "fi",
+        ],
+      ],
+      [
+        247,
+        5,
+        [
+          "$",
+          "5",
+          "j",
+          "Ts",
+        ],
+      ],
+      [
+        254,
+        4,
+        [
+          "5",
+          "j",
+          "f(",
+        ],
+      ],
+      [
+        262,
+        4,
+        [
+          "6",
+          "j",
+          "2",
+          "b",
+        ],
+      ],
+      [
+        288,
+        3,
+        [
+          "7",
+          "j",
+          "e",
+        ],
+      ],
+      [
+        295,
+        4,
+        [
+          "7",
+          "j",
+          "tm",
+        ],
+      ],
+      [
+        303,
+        4,
+        [
+          "7",
+          "j",
+          "t)",
+        ],
+      ],
+      [
+        320,
+        3,
+        [
+          "w",
+          "9",
+          "j",
+        ],
+      ],
+      [
+        329,
+        4,
+        [
+          "fS",
+          "9",
+          "j",
+        ],
+      ],
+    ],
+    "snippetIndex": 10,
+    "yanks": [
+      {
+        "recommendedSequence": [
+          "fi",
+          "y",
+          "e",
+          "fo",
+          "p",
+        ],
+        "recommendedWeight": 7,
+      },
+      {
+        "recommendedSequence": [
+          "y",
+          "y",
+          "fo",
+          "p",
+        ],
+        "recommendedWeight": 5,
+      },
+      {
+        "recommendedSequence": [
+          "fi",
+          "y",
+          "%",
+          "fo",
+          "p",
+        ],
+        "recommendedWeight": 7,
+      },
+    ],
+  },
+  {
+    "deletes": [
+      null,
+      {
+        "recommendedSequence": [
+          "fi",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "fi",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "fi",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "fi",
+          "v",
+          "ft",
+          "d",
+        ],
+        "recommendedWeight": 6,
+      },
+    ],
+    "navigation": [
+      [
+        0,
+        0,
+        [],
+      ],
+      [
+        8,
+        2,
+        [
+          "ft",
+        ],
+      ],
+      [
+        16,
+        3,
+        [
+          "3",
+          "e",
+        ],
+      ],
+      [
+        24,
+        2,
+        [
+          "tr",
+        ],
+      ],
+      [
+        31,
+        3,
+        [
+          "2",
+          "fn",
+        ],
+      ],
+      [
+        39,
+        2,
+        [
+          "te",
+        ],
+      ],
+      [
+        52,
+        2,
+        [
+          "j",
+          "e",
+        ],
+      ],
+      [
+        62,
+        3,
+        [
+          "j",
+          "fa",
+        ],
+      ],
+      [
+        69,
+        3,
+        [
+          "j",
+          "f]",
+        ],
+      ],
+      [
+        82,
+        4,
+        [
+          "2",
+          "j",
+          "fr",
+        ],
+      ],
+      [
+        91,
+        4,
+        [
+          "2",
+          "j",
+          "fa",
+        ],
+      ],
+      [
+        98,
+        3,
+        [
+          "3",
+          "j",
+          "b",
+        ],
+      ],
+      [
+        111,
+        4,
+        [
+          "3",
+          "j",
+          "fn",
+        ],
+      ],
+      [
+        123,
+        4,
+        [
+          "3",
+          "j",
+          "f<",
+        ],
+      ],
+      [
+        131,
+        4,
+        [
+          "3",
+          "j",
+          "f.",
+        ],
+      ],
+      [
+        138,
+        5,
+        [
+          "3",
+          "j",
+          "2",
+          "f;",
+        ],
+      ],
+      [
+        156,
+        4,
+        [
+          "4",
+          "j",
+          "fu",
+        ],
+      ],
+      [
+        165,
+        4,
+        [
+          "4",
+          "j",
+          "fM",
+        ],
+      ],
+      [
+        172,
+        4,
+        [
+          "4",
+          "j",
+          "fx",
+        ],
+      ],
+      [
+        179,
+        4,
+        [
+          "4",
+          "j",
+          "fs",
+        ],
+      ],
+      [
+        187,
+        4,
+        [
+          "fe",
+          "4",
+          "j",
+        ],
+      ],
+      [
+        196,
+        5,
+        [
+          "5",
+          "j",
+          "b",
+          "Fa",
+        ],
+      ],
+      [
+        203,
+        3,
+        [
+          "5",
+          "j",
+          "b",
+        ],
+      ],
+      [
+        220,
+        4,
+        [
+          "5",
+          "j",
+          "f=",
+        ],
+      ],
+      [
+        228,
+        4,
+        [
+          "5",
+          "j",
+          "tx",
+        ],
+      ],
+      [
+        235,
+        4,
+        [
+          "5",
+          "j",
+          "f,",
+        ],
+      ],
+      [
+        243,
+        4,
+        [
+          "5",
+          "j",
+          "t)",
+        ],
+      ],
+      [
+        260,
+        3,
+        [
+          "w",
+          "7",
+          "j",
+        ],
+      ],
+      [
+        268,
+        3,
+        [
+          "$",
+          "7",
+          "j",
+        ],
+      ],
+    ],
+    "snippetIndex": 11,
+    "yanks": [
+      {
+        "recommendedSequence": [
+          "fi",
+          "y",
+          "e",
+          "fn",
+          "p",
+        ],
+        "recommendedWeight": 7,
+      },
+      {
+        "recommendedSequence": [
+          "y",
+          "y",
+          "fn",
+          "p",
+        ],
+        "recommendedWeight": 5,
+      },
+      {
+        "recommendedSequence": [
+          "fi",
+          "y",
+          "%",
+          "fn",
+          "p",
+        ],
+        "recommendedWeight": 7,
+      },
+    ],
+  },
+  {
+    "deletes": [
+      null,
+      {
+        "recommendedSequence": [
+          "fi",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "fi",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "fi",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "fi",
+          "v",
+          "fn",
+          "d",
+        ],
+        "recommendedWeight": 6,
+      },
+    ],
+    "navigation": [
+      [
+        0,
+        0,
+        [],
+      ],
+      [
+        8,
+        2,
+        [
+          "fn",
+        ],
+      ],
+      [
+        16,
+        2,
+        [
+          "fu",
+        ],
+      ],
+      [
+        23,
+        2,
+        [
+          "f(",
+        ],
+      ],
+      [
+        30,
+        4,
+        [
+          "f,",
+          "F]",
+        ],
+      ],
+      [
+        39,
+        4,
+        [
+          "f,",
+          "f]",
+        ],
+      ],
+      [
+        53,
+        2,
+        [
+          "e",
+          "j",
+        ],
+      ],
+      [
+        63,
+        3,
+        [
+          "j",
+          "fe",
+        ],
+      ],
+      [
+        72,
+        4,
+        [
+          "j",
+          "2",
+          "f=",
+        ],
+      ],
+      [
+        80,
+        3,
+        [
+          "t,",
+          "j",
+        ],
+      ],
+      [
+        89,
+        4,
+        [
+          "j",
+          "$",
+          "F=",
+        ],
+      ],
+      [
+        97,
+        4,
+        [
+          "j",
+          "$",
+          "Ft",
+        ],
+      ],
+      [
+        109,
+        4,
+        [
+          "2",
+          "j",
+          "f]",
+        ],
+      ],
+      [
+        117,
+        4,
+        [
+          "2",
+          "j",
+          "fl",
+        ],
+      ],
+      [
+        127,
+        4,
+        [
+          "j",
+          "fb",
+          "j",
+        ],
+      ],
+      [
+        134,
+        3,
+        [
+          "3",
+          "j",
+          "b",
+        ],
+      ],
+      [
+        147,
+        4,
+        [
+          "3",
+          "j",
+          "fn",
+        ],
+      ],
+      [
+        159,
+        4,
+        [
+          "3",
+          "j",
+          "f<",
+        ],
+      ],
+      [
+        169,
+        3,
+        [
+          "$",
+          "3",
+          "j",
+        ],
+      ],
+      [
+        186,
+        4,
+        [
+          "4",
+          "j",
+          "ft",
+        ],
+      ],
+      [
+        199,
+        4,
+        [
+          "4",
+          "j",
+          "fm",
+        ],
+      ],
+      [
+        221,
+        3,
+        [
+          "5",
+          "j",
+          "w",
+        ],
+      ],
+      [
+        231,
+        4,
+        [
+          "5",
+          "j",
+          "f0",
+        ],
+      ],
+      [
+        252,
+        4,
+        [
+          "6",
+          "j",
+          "fn",
+        ],
+      ],
+      [
+        264,
+        4,
+        [
+          "6",
+          "j",
+          "f<",
+        ],
+      ],
+      [
+        274,
+        3,
+        [
+          "$",
+          "6",
+          "j",
+        ],
+      ],
+      [
+        300,
+        4,
+        [
+          "7",
+          "j",
+          "f[",
+        ],
+      ],
+      [
+        309,
+        4,
+        [
+          "7",
+          "j",
+          "fb",
+        ],
+      ],
+      [
+        316,
+        3,
+        [
+          "$",
+          "7",
+          "j",
+        ],
+      ],
+      [
+        349,
+        3,
+        [
+          "9",
+          "j",
+          "e",
+        ],
+      ],
+      [
+        357,
+        4,
+        [
+          "9",
+          "j",
+          "f=",
+        ],
+      ],
+      [
+        384,
+        4,
+        [
+          "12",
+          "j",
+          "w",
+        ],
+      ],
+      [
+        392,
+        5,
+        [
+          "12",
+          "j",
+          "ts",
+        ],
+      ],
+    ],
+    "snippetIndex": 12,
+    "yanks": [
+      {
+        "recommendedSequence": [
+          "fi",
+          "y",
+          "e",
+          "fm",
+          "p",
+        ],
+        "recommendedWeight": 7,
+      },
+      {
+        "recommendedSequence": [
+          "y",
+          "y",
+          "fm",
+          "p",
+        ],
+        "recommendedWeight": 5,
+      },
+      {
+        "recommendedSequence": [
+          "fi",
+          "y",
+          "%",
+          "fm",
+          "p",
+        ],
+        "recommendedWeight": 7,
+      },
+    ],
+  },
+  {
+    "deletes": [
+      null,
+      {
+        "recommendedSequence": [
+          "w",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 3,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "w",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 3,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "w",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 3,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "fa",
+          "v",
+          "w",
+          "d",
+        ],
+        "recommendedWeight": 5,
+      },
+    ],
+    "navigation": [
+      [
+        0,
+        0,
+        [],
+      ],
+      [
+        8,
+        1,
+        [
+          "w",
+        ],
+      ],
+      [
+        16,
+        3,
+        [
+          "2",
+          "fe",
+        ],
+      ],
+      [
+        26,
+        3,
+        [
+          "2",
+          "fl",
+        ],
+      ],
+      [
+        33,
+        2,
+        [
+          "t;",
+        ],
+      ],
+      [
+        42,
+        2,
+        [
+          "e",
+          "j",
+        ],
+      ],
+      [
+        50,
+        3,
+        [
+          "j",
+          "f)",
+        ],
+      ],
+      [
+        66,
+        4,
+        [
+          "2",
+          "j",
+          "f2",
+        ],
+      ],
+      [
+        83,
+        4,
+        [
+          "3",
+          "j",
+          "tn",
+        ],
+      ],
+      [
+        102,
+        4,
+        [
+          "5",
+          "j",
+          "f(",
+        ],
+      ],
+      [
+        109,
+        4,
+        [
+          "5",
+          "j",
+          "f]",
+        ],
+      ],
+      [
+        128,
+        4,
+        [
+          "6",
+          "j",
+          "fe",
+        ],
+      ],
+      [
+        137,
+        4,
+        [
+          "6",
+          "j",
+          "ff",
+        ],
+      ],
+      [
+        146,
+        4,
+        [
+          "6",
+          "j",
+          "f)",
+        ],
+      ],
+      [
+        156,
+        5,
+        [
+          "7",
+          "j",
+          "3",
+          "b",
+        ],
+      ],
+      [
+        174,
+        3,
+        [
+          "e",
+          "8",
+          "j",
+        ],
+      ],
+      [
+        182,
+        4,
+        [
+          "8",
+          "j",
+          "fo",
+        ],
+      ],
+    ],
+    "snippetIndex": 13,
+    "yanks": [
+      {
+        "recommendedSequence": [
+          "fa",
+          "y",
+          "e",
+          "fm",
+          "p",
+        ],
+        "recommendedWeight": 7,
+      },
+      {
+        "recommendedSequence": [
+          "y",
+          "y",
+          "fm",
+          "p",
+        ],
+        "recommendedWeight": 5,
+      },
+      {
+        "recommendedSequence": [
+          "w",
+          "y",
+          "%",
+          "fm",
+          "p",
+        ],
+        "recommendedWeight": 6,
+      },
+    ],
+  },
+  {
+    "deletes": [
+      null,
+      {
+        "recommendedSequence": [
+          "fi",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "fi",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "fi",
+          "d",
+          "%",
+        ],
+        "recommendedWeight": 4,
+      },
+      null,
+      {
+        "recommendedSequence": [
+          "fi",
+          "v",
+          "fn",
+          "d",
+        ],
+        "recommendedWeight": 6,
+      },
+    ],
+    "navigation": [
+      [
+        0,
+        0,
+        [],
+      ],
+      [
+        8,
+        2,
+        [
+          "fn",
+        ],
+      ],
+      [
+        16,
+        2,
+        [
+          "fg",
+        ],
+      ],
+      [
+        23,
+        3,
+        [
+          "2",
+          "f]",
+        ],
+      ],
+      [
+        32,
+        3,
+        [
+          "$",
+          "Fn",
+        ],
+      ],
+      [
+        40,
+        2,
+        [
+          "fh",
+        ],
+      ],
+      [
+        53,
+        2,
+        [
+          "w",
+          "j",
+        ],
+      ],
+      [
+        63,
+        3,
+        [
+          "j",
+          "fe",
+        ],
+      ],
+      [
+        71,
+        3,
+        [
+          "j",
+          "tf",
+        ],
+      ],
+      [
+        78,
+        3,
+        [
+          "j",
+          "fg",
+        ],
+      ],
+      [
+        87,
+        3,
+        [
+          "t)",
+          "j",
+        ],
+      ],
+      [
+        94,
+        4,
+        [
+          "j",
+          "$",
+          "Ft",
+        ],
+      ],
+      [
+        107,
+        4,
+        [
+          "fn",
+          "2",
+          "j",
+        ],
+      ],
+      [
+        119,
+        5,
+        [
+          "2",
+          "j",
+          "2",
+          "f,",
+        ],
+      ],
+      [
+        134,
+        4,
+        [
+          "3",
+          "j",
+          "fi",
+        ],
+      ],
+      [
+        144,
+        4,
+        [
+          "3",
+          "j",
+          "tf",
+        ],
+      ],
+      [
+        151,
+        4,
+        [
+          "3",
+          "j",
+          "fg",
+        ],
+      ],
+      [
+        162,
+        4,
+        [
+          "3",
+          "j",
+          "fr",
+        ],
+      ],
+      [
+        169,
+        4,
+        [
+          "t)",
+          "3",
+          "j",
+        ],
+      ],
+      [
+        186,
+        3,
+        [
+          "4",
+          "j",
+          "w",
+        ],
+      ],
+      [
+        194,
+        4,
+        [
+          "4",
+          "j",
+          "f[",
+        ],
+      ],
+      [
+        203,
+        4,
+        [
+          "4",
+          "j",
+          "fg",
+        ],
+      ],
+      [
+        211,
+        3,
+        [
+          "$",
+          "4",
+          "j",
+        ],
+      ],
+      [
+        231,
+        4,
+        [
+          "5",
+          "j",
+          "t]",
+        ],
+      ],
+      [
+        240,
+        4,
+        [
+          "5",
+          "j",
+          "ti",
+        ],
+      ],
+      [
+        257,
+        4,
+        [
+          "6",
+          "j",
+          "fe",
+        ],
+      ],
+      [
+        278,
+        3,
+        [
+          "7",
+          "j",
+          "e",
+        ],
+      ],
+      [
+        287,
+        4,
+        [
+          "7",
+          "j",
+          "fr",
+        ],
+      ],
+      [
+        294,
+        3,
+        [
+          "8",
+          "j",
+          "b",
+        ],
+      ],
+      [
+        320,
+        4,
+        [
+          "e",
+          "10",
+          "j",
+        ],
+      ],
+      [
+        330,
+        5,
+        [
+          "fr",
+          "10",
+          "j",
+        ],
+      ],
+      [
+        337,
+        5,
+        [
+          "10",
+          "j",
+          "fn",
+        ],
+      ],
+      [
+        354,
+        5,
+        [
+          "11",
+          "j",
+          "fu",
+        ],
+      ],
+      [
+        362,
+        5,
+        [
+          "11",
+          "j",
+          "f=",
+        ],
+      ],
+      [
+        370,
+        4,
+        [
+          "12",
+          "j",
+          "b",
+        ],
+      ],
+      [
+        387,
+        5,
+        [
+          "13",
+          "j",
+          "fi",
+        ],
+      ],
+      [
+        397,
+        5,
+        [
+          "13",
+          "j",
+          "tg",
+        ],
+      ],
+      [
+        404,
+        5,
+        [
+          "13",
+          "j",
+          "fn",
+        ],
+      ],
+      [
+        421,
+        5,
+        [
+          "14",
+          "j",
+          "fu",
+        ],
+      ],
+      [
+        429,
+        5,
+        [
+          "14",
+          "j",
+          "f=",
+        ],
+      ],
+      [
+        437,
+        5,
+        [
+          "14",
+          "j",
+          "fj",
+        ],
+      ],
+      [
+        454,
+        4,
+        [
+          "e",
+          "16",
+          "j",
+        ],
+      ],
+      [
+        462,
+        5,
+        [
+          "16",
+          "j",
+          "t;",
+        ],
+      ],
+    ],
+    "snippetIndex": 14,
+    "yanks": [
+      {
+        "recommendedSequence": [
+          "fi",
+          "y",
+          "e",
+          "fr",
+          "p",
+        ],
+        "recommendedWeight": 7,
+      },
+      {
+        "recommendedSequence": [
+          "y",
+          "y",
+          "fr",
+          "p",
+        ],
+        "recommendedWeight": 5,
+      },
+      {
+        "recommendedSequence": [
+          "fi",
+          "y",
+          "%",
+          "fr",
           "p",
         ],
         "recommendedWeight": 7,

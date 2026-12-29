@@ -33,9 +33,7 @@ const FEATURED_TOKENS = new Set([
   '%',
   'gg',
   'G',
-  'H',
   'M',
-  'L',
   '[{',
   ']}',
   '[(',
@@ -142,10 +140,27 @@ describe('resolveFeaturedMotion', () => {
     expect(resolveFeaturedMotion(0, ';', factorial, 0)).toBeNull();
   });
 
-  it('H, M, L jump to top, middle and bottom line first non-blank', () => {
-    expect(resolveFeaturedMotion(69, 'H', factorial, 0)).toEqual([0, 0]);
+  it('M jumps to the middle line first non-blank', () => {
     expect(resolveFeaturedMotion(69, 'M', factorial, 0)).toEqual([49, 8]);
-    expect(resolveFeaturedMotion(69, 'L', factorial, 0)).toEqual([98, 0]);
+  });
+
+  // Symbol searches (no keyword left on the line) are not modelled, so `*` / `#` stay put.
+  it('* and # stay put when only symbols are left on the line', () => {
+    const brackets = snippetFromCode('a [1]\nc [1] d\ne [1]');
+    expect(resolveFeaturedMotion(4, '#', brackets, 4)).toEqual([4, 4]);
+    expect(resolveFeaturedMotion(4, '*', brackets, 4)).toEqual([4, 4]);
+  });
+
+  it('* from punctuation still jumps to the next keyword on the line', () => {
+    const brackets = snippetFromCode('a [1]\nc [1] d\ne [1]');
+    // From `[` at 2 the word is `1`; the next `1` is on line 2 at offset 9.
+    expect(resolveFeaturedMotion(2, '*', brackets, 2)?.[0]).toBe(9);
+  });
+
+  // H / L equal gg / G on screen-sized snippets, so the solver does not model them.
+  it('does not resolve H or L', () => {
+    expect(resolveFeaturedMotion(69, 'H', factorial, 0)).toBeNull();
+    expect(resolveFeaturedMotion(69, 'L', factorial, 0)).toBeNull();
   });
 
   // moveByLines (codemirror-vim index.js ~L2425): at the last line, `+` goes to end of line.

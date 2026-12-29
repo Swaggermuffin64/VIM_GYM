@@ -254,13 +254,25 @@ export function pickFeaturedPracticeTasks(
   return featuredPracticePools.pick(family);
 }
 
+let featuredPoolsFilledPromise: Promise<void> = Promise.resolve();
+
+/**
+ * Resolves once the focused practice pools have filled (pregenerated mode), or at
+ * once in on-demand mode. Startup never waits on this; tests and scripts can.
+ */
+export function waitForFeaturedPracticePools(): Promise<void> {
+  return featuredPoolsFilledPromise;
+}
+
 // Pregenerated mode fills the mixed cache immediately on import, then the focused
 // practice pools in the background (nothing waits on those). On-demand mode generates
 // per request and is ready at once.
 if (TASK_POOL_MODE === 'pregenerated') {
   cacheReadyPromise = fillTaskCache();
-  cacheReadyPromise
-    .then(() => featuredPracticePools.fillAll())
+  featuredPoolsFilledPromise = cacheReadyPromise.then(() =>
+    featuredPracticePools.fillAll()
+  );
+  featuredPoolsFilledPromise
     .then(() => console.log('[FeaturedPractice] Focused practice pools ready'))
     .catch((error) =>
       console.error(

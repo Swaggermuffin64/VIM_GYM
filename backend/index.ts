@@ -59,8 +59,6 @@ import {
   setShowcasedBadges,
 } from './db/profiles.js';
 import {
-  upsertTasksOnFirstUse,
-  createGameSession,
   finishGameSession,
   getPracticeGameForUser,
   insertTaskAttempt,
@@ -70,6 +68,8 @@ import {
 import { getPlayerStats } from './db/playerStats.js';
 import { playerStatsToWire } from './routes/profileWire.js';
 import { registerPlayerRoutes } from './routes/players.js';
+import { createPracticeGameSession } from './practiceSession.js';
+import { registerFeaturedPracticeRoutes } from './routes/featuredPractice.js';
 import {
   registerFeaturedLabRoutes,
   shouldServeFeaturedLab,
@@ -834,22 +834,7 @@ fastify.get('/api/task/practice', async (request) => {
     deleteTasksWithRecommendation,
   };
 
-  let gameId: number | null = null;
-  const user = await tryResolveSupabaseUser(request);
-  if (user) {
-    const taskHashes = allTasks
-      .map((t) => t.contentHash)
-      .filter((h): h is string => typeof h === 'string');
-    if (taskHashes.length === allTasks.length) {
-      await upsertTasksOnFirstUse(allTasks);
-      gameId = await createGameSession({
-        playMode: 'practice',
-        taskHashes,
-        startedAt: new Date(),
-        userIds: [user.id],
-      });
-    }
-  }
+  const gameId = await createPracticeGameSession(request, allTasks);
 
   return {
     tasks: allTasks,
@@ -868,6 +853,9 @@ await fastify.register(registerShareRoutes);
 
 // Other players' profiles (signed-in only)
 await fastify.register(registerPlayerRoutes);
+
+// Focused key practice: sessions that drill one featured key (public)
+await fastify.register(registerFeaturedPracticeRoutes);
 
 // Featured-key lab: try each featured key family's tasks by hand (dev only)
 if (shouldServeFeaturedLab(process.env.NODE_ENV)) {

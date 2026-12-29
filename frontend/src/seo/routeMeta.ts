@@ -8,6 +8,11 @@
  * exact defect this table exists to prevent, and routeMeta.test.ts enforces it.
  */
 
+import {
+  FOCUSED_KEY_ROUTES,
+  type FocusedKeyPath,
+} from '../practice/focusedKeyRoutes';
+
 /**
  * The site's name as search engines and link previews should read it.
  *
@@ -30,7 +35,8 @@ export type RouteMeta = {
   priority: number;
 };
 
-export const PUBLIC_ROUTES = [
+/** The site's own pages; focused key practice pages are added from their catalog. */
+const SITE_ROUTES = [
   '/',
   '/about',
   '/practice',
@@ -40,7 +46,19 @@ export const PUBLIC_ROUTES = [
   '/terms',
 ] as const;
 
-export type PublicRoute = (typeof PUBLIC_ROUTES)[number];
+export type PublicRoute = (typeof SITE_ROUTES)[number] | FocusedKeyPath;
+
+/**
+ * Every public, indexed route: the site's pages, then one focused key practice page
+ * per featured key (practice/focusedKeyRoutes.ts).
+ */
+export const PUBLIC_ROUTES: readonly PublicRoute[] = [
+  ...SITE_ROUTES,
+  ...FOCUSED_KEY_ROUTES.map((route) => route.path),
+];
+
+/** Sitemap priority of a focused key page: below /practice, which links to them all. */
+const FOCUSED_KEY_ROUTE_PRIORITY = 0.6;
 
 /**
  * Public routes whose page cannot be rendered in Node, so the prerender
@@ -63,7 +81,7 @@ export function isHeadOnlyRoute(route: PublicRoute): route is HeadOnlyRoute {
   return (HEAD_ONLY_ROUTES as readonly string[]).includes(route);
 }
 
-export const ROUTE_META: Record<PublicRoute, RouteMeta> = {
+const SITE_ROUTE_META: Record<(typeof SITE_ROUTES)[number], RouteMeta> = {
   '/': {
     title: 'VIM GYM — Practice Vim Motions by Racing',
     description:
@@ -109,6 +127,23 @@ export const ROUTE_META: Record<PublicRoute, RouteMeta> = {
       'The short terms for playing VIM GYM: fair play in races, account conduct, and the as-is disclaimer for a free community project.',
     priority: 0.3,
   },
+};
+
+/** Search metadata for each focused key page, taken from its catalog entry. */
+const FOCUSED_KEY_ROUTE_META = Object.fromEntries(
+  FOCUSED_KEY_ROUTES.map((route) => [
+    route.path,
+    {
+      title: route.title,
+      description: route.description,
+      priority: FOCUSED_KEY_ROUTE_PRIORITY,
+    },
+  ])
+) as Record<FocusedKeyPath, RouteMeta>;
+
+export const ROUTE_META: Record<PublicRoute, RouteMeta> = {
+  ...SITE_ROUTE_META,
+  ...FOCUSED_KEY_ROUTE_META,
 };
 
 /** Absolute canonical URL for a public route, always on the www host. */

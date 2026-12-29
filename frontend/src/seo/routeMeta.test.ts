@@ -5,7 +5,9 @@ import {
   CANONICAL_ORIGIN,
   SITE_NAME,
   canonicalUrl,
+  isHeadOnlyRoute,
 } from './routeMeta';
+import { FOCUSED_KEY_ROUTES } from '../practice/focusedKeyRoutes';
 
 describe('ROUTE_META', () => {
   it('covers exactly the public routes', () => {
@@ -17,6 +19,7 @@ describe('ROUTE_META', () => {
       '/daily',
       '/privacy',
       '/terms',
+      ...FOCUSED_KEY_ROUTES.map((route) => route.path),
     ]);
     expect(Object.keys(ROUTE_META).sort()).toEqual([...PUBLIC_ROUTES].sort());
   });
@@ -82,5 +85,30 @@ describe('ROUTE_META', () => {
     expect(CANONICAL_ORIGIN).toBe('https://www.vimgym.app');
     expect(canonicalUrl('/')).toBe('https://www.vimgym.app/');
     expect(canonicalUrl('/practice')).toBe('https://www.vimgym.app/practice');
+  });
+});
+
+describe('focused key practice routes', () => {
+  it.each(FOCUSED_KEY_ROUTES.map((route) => route.path))(
+    '%s is public and prerendered with a body',
+    (path) => {
+      expect(PUBLIC_ROUTES).toContain(path);
+      expect(isHeadOnlyRoute(path)).toBe(false);
+    }
+  );
+
+  it('ranks below /practice in the sitemap', () => {
+    for (const route of FOCUSED_KEY_ROUTES) {
+      expect(ROUTE_META[route.path].priority).toBeLessThan(
+        ROUTE_META['/practice'].priority
+      );
+    }
+  });
+
+  it('uses the catalog title and description', () => {
+    for (const route of FOCUSED_KEY_ROUTES) {
+      expect(ROUTE_META[route.path].title).toBe(route.title);
+      expect(ROUTE_META[route.path].description).toBe(route.description);
+    }
   });
 });

@@ -7,6 +7,8 @@ import About from './pages/about';
 import PrivacyPolicy from './pages/privacy';
 import TermsOfService from './pages/terms';
 import type { BodyPrerenderedRoute } from './seo/routeMeta';
+import { FOCUSED_KEY_ROUTES } from './practice/focusedKeyRoutes';
+import { FocusedKeyExplainer } from './pages/practice/FocusedKeyExplainer';
 
 /**
  * The public component tree, rendered without AuthProvider.
@@ -18,6 +20,12 @@ import type { BodyPrerenderedRoute } from './seo/routeMeta';
  * HEAD_ONLY_ROUTES and get metadata only.
  */
 const VIEWS: Record<BodyPrerenderedRoute, () => ReactElement> = {
+  ...(Object.fromEntries(
+    FOCUSED_KEY_ROUTES.map((route) => [
+      route.path,
+      () => <FocusedKeyExplainer route={route} />,
+    ])
+  ) as Record<(typeof FOCUSED_KEY_ROUTES)[number]['path'], () => ReactElement>),
   '/': () => <HomeMenu />,
   '/multiplayer': () => <SignedOutLobby />,
   '/about': () => <About />,
